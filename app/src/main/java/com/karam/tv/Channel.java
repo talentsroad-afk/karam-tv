@@ -13,7 +13,7 @@ public final class Channel {
         this.name = nz(name);
         this.url = nz(url);
         this.logo = nz(logo);
-        this.group = nz(group).replace(';', ' · ');
+        this.group = nz(group).replace(";", " · ");
         this.userAgent = nz(userAgent);
         this.referrer = nz(referrer);
     }
