@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0E1116</color>
-    <color name="panel">#1B2230</color>
-    <color name="accent">#4F8CFF</color>
-    <color name="text">#E6EDF3</color>
-    <color name="sub">#8B949E</color>
+    <color name="bg">#05070B</color>
+    <color name="accent">#0A84FF</color>
+    <color name="text">#FFFFFF</color>
+    <color name="sub">#99FFFFFF</color>
 </resources>

@@ -28,23 +28,81 @@
         android:layout_gravity="center"
         android:background="@drawable/osd_bg"
         android:gravity="center"
-        android:padding="20dp"
-        android:textColor="@color/text"
+        android:lineSpacingExtra="6dp"
+        android:padding="24dp"
+        android:textColor="#FFFFFF"
         android:textSize="20sp"
         android:visibility="gone" />
 
-    <TextView
+    <!-- Carte "verre" en bas à gauche -->
+    <LinearLayout
         android:id="@+id/osd"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|start"
-        android:layout_margin="36dp"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="48dp"
         android:background="@drawable/osd_bg"
-        android:paddingStart="22dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
         android:paddingTop="14dp"
-        android:paddingEnd="22dp"
+        android:paddingEnd="32dp"
         android:paddingBottom="14dp"
-        android:textColor="@color/text"
-        android:textSize="22sp"
-        android:visibility="gone" />
+        android:visibility="gone">
+
+        <FrameLayout
+            android:layout_width="72dp"
+            android:layout_height="72dp">
+
+            <ImageView
+                android:id="@+id/osd_logo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="12dp"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/osd_initials"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/osd_number"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:fontFamily="sans-serif-light"
+            android:textColor="#0A84FF"
+            android:textSize="34sp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="18dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/osd_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:maxWidth="640dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="#FFFFFF"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/osd_group"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#99FFFFFF"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </LinearLayout>
 </FrameLayout>

@@ -1,30 +1,44 @@
 package com.karam.tv;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.util.DisplayMetrics;
 import android.view.View;
-import android.widget.ArrayAdapter;
-import android.widget.ListView;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 public class MainActivity extends Activity {
 
-    private ListView categoryList;
-    private ListView channelList;
-    private TextView title;
-    private TextView status;
+    private RecyclerView grid;
+    private GridLayoutManager layoutManager;
+    private ChannelGridAdapter adapter;
+    private LinearLayout chips;
+    private EditText search;
+    private TextView status, empty, updateBanner;
     private ProgressBar progress;
-    private ChannelAdapter channelAdapter;
     private PlaylistRepo repo;
-    private int currentCategory = -1;
+
+    private final List<TextView> chipViews = new ArrayList<>();
+    private List<Channel> loaded = new ArrayList<>();
+    private int current = -1;
+    private String statusSuffix = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,107 +46,222 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         repo = PlaylistRepo.get(this);
 
-        categoryList = findViewById(R.id.categories);
-        channelList = findViewById(R.id.channels);
-        title = findViewById(R.id.title);
+        grid = findViewById(R.id.grid);
+        chips = findViewById(R.id.chips);
+        search = findViewById(R.id.search);
         status = findViewById(R.id.status);
+        empty = findViewById(R.id.empty);
         progress = findViewById(R.id.progress);
+        updateBanner = findViewById(R.id.update_banner);
+        TextView version = findViewById(R.id.version);
+        version.setText("v" + BuildConfig.VERSION_NAME);
 
-        List<String> labels = new ArrayList<>(Arrays.asList(PlaylistRepo.LABELS));
-        categoryList.setAdapter(new ArrayAdapter<>(this, R.layout.item_category, labels));
-        categoryList.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-        categoryList.setOnItemClickListener((parent, view, pos, id) -> openCategory(pos, true));
+        layoutManager = new GridLayoutManager(this, computeSpan());
+        grid.setLayoutManager(layoutManager);
+        grid.setItemAnimator(null);
+        adapter = new ChannelGridAdapter(this, new ChannelGridAdapter.Listener() {
+            @Override public void onClick(int position) { play(position); }
+            @Override public void onLongClick(int position) { toggleFavorite(position); }
+        });
+        grid.setAdapter(adapter);
 
-        channelAdapter = new ChannelAdapter(this);
-        channelList.setAdapter(channelAdapter);
-        channelList.setOnItemClickListener((parent, view, pos, id) -> play(pos));
-        channelList.setOnItemLongClickListener((parent, view, pos, id) -> {
-            toggleFavorite(pos);
+        buildChips();
+
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) { applyFilter(false); }
+        });
+        search.setOnEditorActionListener((v, actionId, event) -> {
+            hideKeyboard();
+            focusFirst();
             return true;
         });
 
-        int last = repo.prefs().getInt("lastCategory", 1);
-        if (last < 0 || last >= PlaylistRepo.LABELS.length) last = 1;
-        openCategory(last, true);
+        updateBanner.setOnClickListener(v -> Updater.install(this));
+
+        int last = Category.indexOf(repo.prefs().getString("lastCategory", "nilesat"));
+        openCategory(last < 0 ? 1 : last, true);
+
+        Updater.check(this, versionName -> {
+            updateBanner.setText("✨  Nouvelle version " + versionName + " disponible — OK pour mettre à jour");
+            updateBanner.setVisibility(View.VISIBLE);
+        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        channelAdapter.notifyDataSetChanged(); // rafraîchit les ★
+        adapter.notifyDataSetChanged(); // rafraîchit les ★
     }
 
-    private void openCategory(int pos, boolean focusChannels) {
-        currentCategory = pos;
-        categoryList.setItemChecked(pos, true);
-        categoryList.setSelection(pos);
-        repo.prefs().edit().putInt("lastCategory", pos).apply();
-        title.setText(PlaylistRepo.LABELS[pos]);
-        channelAdapter.setItems(Collections.emptyList());
+    private int computeSpan() {
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        float widthDp = m.widthPixels / m.density;
+        return Math.max(4, (int) ((widthDp - 96) / 150));
+    }
 
-        if (pos == PlaylistRepo.FAVORITES) {
-            List<Channel> favs = repo.favorites();
-            show(favs, focusChannels, false);
-            if (favs.isEmpty()) status.setText("Appui long sur une chaîne pour l'ajouter");
+    private void buildChips() {
+        for (int i = 0; i < Category.ALL.length; i++) {
+            TextView chip = (TextView) getLayoutInflater().inflate(R.layout.chip, chips, false);
+            chip.setText(Category.ALL[i].label);
+            final int idx = i;
+            chip.setOnClickListener(v -> onChipClick(idx));
+            if (Category.CUSTOM.equals(Category.ALL[i].id)) {
+                chip.setOnLongClickListener(v -> {
+                    showCustomDialog();
+                    return true;
+                });
+            }
+            chips.addView(chip);
+            chipViews.add(chip);
+        }
+    }
+
+    private void onChipClick(int idx) {
+        if (Category.CUSTOM.equals(Category.ALL[idx].id) && repo.customUrl().isEmpty()) {
+            showCustomDialog();
+            return;
+        }
+        openCategory(idx, true);
+    }
+
+    private void openCategory(int idx, boolean focusGrid) {
+        current = idx;
+        for (int i = 0; i < chipViews.size(); i++) chipViews.get(i).setSelected(i == idx);
+        Category c = Category.ALL[idx];
+        repo.prefs().edit().putString("lastCategory", c.id).apply();
+
+        loaded = new ArrayList<>();
+        adapter.setItems(loaded);
+        empty.setVisibility(View.GONE);
+        statusSuffix = "";
+
+        if (Category.FAVORITES.equals(c.id)) {
+            loaded = repo.favorites();
+            applyFilter(focusGrid);
+            if (loaded.isEmpty()) showEmpty("Appui long sur OK sur une chaîne pour l'ajouter ici ★");
+            return;
+        }
+        if (Category.CUSTOM.equals(c.id) && repo.customUrl().isEmpty()) {
+            showEmpty("Appui long sur « Ma liste » pour ajouter ta playlist M3U");
             return;
         }
 
         progress.setVisibility(View.VISIBLE);
-        status.setText("Chargement…");
-        final int requested = pos;
-        repo.load(PlaylistRepo.PATHS[pos], new PlaylistRepo.Callback() {
+        status.setText(c.isMerged() ? "Chargement des chaînes arabes…" : "Chargement…");
+        final int requested = idx;
+        repo.load(c, new PlaylistRepo.Callback() {
             @Override
             public void onResult(List<Channel> channels, boolean fromCache) {
-                if (requested != currentCategory || isFinishing()) return;
+                if (requested != current || isFinishing()) return;
                 progress.setVisibility(View.GONE);
-                show(channels, focusChannels, fromCache);
+                loaded = channels;
+                statusSuffix = fromCache ? " · hors ligne" : "";
+                applyFilter(focusGrid);
             }
 
             @Override
             public void onError(String message) {
-                if (requested != currentCategory || isFinishing()) return;
+                if (requested != current || isFinishing()) return;
                 progress.setVisibility(View.GONE);
-                status.setText("Erreur : " + message);
+                status.setText("");
+                showEmpty("Impossible de charger : " + message);
             }
         });
     }
 
-    private void show(List<Channel> channels, boolean focus, boolean fromCache) {
-        channelAdapter.setItems(channels);
-        status.setText(channels.size() + " chaînes" + (fromCache ? " (hors ligne)" : ""));
-        if (focus && !channels.isEmpty()) {
-            channelList.requestFocus();
-            channelList.setSelection(0);
+    private void applyFilter(boolean focus) {
+        String q = normalize(search.getText().toString());
+        List<Channel> shown;
+        if (q.isEmpty()) {
+            shown = loaded;
+        } else {
+            shown = new ArrayList<>();
+            for (Channel c : loaded) {
+                if (normalize(c.name).contains(q) || normalize(c.group).contains(q)) shown.add(c);
+            }
         }
+        adapter.setItems(shown);
+        status.setText(shown.size() + " chaînes" + statusSuffix);
+        if (shown.isEmpty() && !loaded.isEmpty()) {
+            showEmpty("Aucune chaîne « " + search.getText() + " » ici — essaie 🌍 Toutes");
+        } else if (!shown.isEmpty()) {
+            empty.setVisibility(View.GONE);
+        }
+        if (focus && !shown.isEmpty()) focusFirst();
+    }
+
+    private static String normalize(String s) {
+        String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return n.toLowerCase().replaceAll("[^\\p{L}\\p{N}]", "");
+    }
+
+    private void showEmpty(String text) {
+        empty.setText(text);
+        empty.setVisibility(View.VISIBLE);
+    }
+
+    private void focusFirst() {
+        grid.scrollToPosition(0);
+        grid.post(() -> {
+            View v = layoutManager.findViewByPosition(0);
+            if (v != null) v.requestFocus();
+        });
     }
 
     private void play(int position) {
-        PlaylistRepo.nowPlaying = new ArrayList<>(channelAdapter.getItems());
+        PlaylistRepo.nowPlaying = new ArrayList<>(adapter.getItems());
         Intent i = new Intent(this, PlayerActivity.class);
         i.putExtra(PlayerActivity.EXTRA_INDEX, position);
         startActivity(i);
     }
 
     private void toggleFavorite(int position) {
-        Channel c = channelAdapter.getItem(position);
+        Channel c = adapter.getItem(position);
         boolean added = repo.toggleFavorite(c);
-        Toast.makeText(this, (added ? "Ajoutée aux favoris : " : "Retirée des favoris : ") + c.name,
+        Toast.makeText(this, (added ? "★ Ajoutée aux favoris : " : "Retirée des favoris : ") + c.name,
                 Toast.LENGTH_SHORT).show();
-        if (currentCategory == PlaylistRepo.FAVORITES) {
-            List<Channel> favs = repo.favorites();
-            channelAdapter.setItems(favs);
-            status.setText(favs.size() + " chaînes");
-            if (!favs.isEmpty()) channelList.setSelection(Math.min(position, favs.size() - 1));
+        if (Category.FAVORITES.equals(Category.ALL[current].id)) {
+            loaded = repo.favorites();
+            applyFilter(false);
         } else {
-            channelAdapter.notifyDataSetChanged();
+            adapter.notifyItemChanged(position);
         }
+    }
+
+    private void showCustomDialog() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        input.setHint("https://…/ma-playlist.m3u");
+        input.setText(repo.customUrl());
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Ma liste M3U")
+                .setMessage("Colle l'adresse d'une playlist M3U (la tienne ou celle de ton abonnement).")
+                .setView(input)
+                .setPositiveButton("Enregistrer", (d, w) -> {
+                    String url = input.getText().toString().trim();
+                    repo.setCustomUrl(url);
+                    if (!url.isEmpty()) openCategory(Category.indexOf(Category.CUSTOM), true);
+                })
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(search.getWindowToken(), 0);
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (channelList.hasFocus()) {
-            categoryList.requestFocus();
+        if (grid.hasFocus() && current >= 0) {
+            chipViews.get(current).requestFocus();
+        } else if (search.hasFocus() && current >= 0) {
+            chipViews.get(current).requestFocus();
+        } else if (search.getText().length() > 0) {
+            search.setText("");
         } else {
             super.onBackPressed();
         }

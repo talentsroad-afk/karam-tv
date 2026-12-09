@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -34,14 +35,17 @@ public class PlayerActivity extends Activity implements Player.Listener {
 
     private ExoPlayer player;
     private PlayerView playerView;
-    private TextView osd;
+    private View osd;
+    private ImageView osdLogo;
+    private TextView osdInitials, osdNumber, osdName, osdGroup;
     private TextView error;
     private ProgressBar loading;
     private List<Channel> channels;
     private int index;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable hideOsd = () -> osd.setVisibility(View.GONE);
+    private final Runnable hideOsd = () -> osd.animate().alpha(0f).setDuration(300)
+            .withEndAction(() -> osd.setVisibility(View.GONE)).start();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,8 +55,14 @@ public class PlayerActivity extends Activity implements Player.Listener {
 
         playerView = findViewById(R.id.player_view);
         osd = findViewById(R.id.osd);
+        osdLogo = findViewById(R.id.osd_logo);
+        osdInitials = findViewById(R.id.osd_initials);
+        osdNumber = findViewById(R.id.osd_number);
+        osdName = findViewById(R.id.osd_name);
+        osdGroup = findViewById(R.id.osd_group);
         error = findViewById(R.id.error);
         loading = findViewById(R.id.loading);
+        osdLogo.setClipToOutline(true);
 
         channels = PlaylistRepo.nowPlaying;
         if (channels == null || channels.isEmpty()) {
@@ -95,7 +105,7 @@ public class PlayerActivity extends Activity implements Player.Listener {
         Channel c = channels.get(index);
         error.setVisibility(View.GONE);
         loading.setVisibility(View.VISIBLE);
-        showOsd(c);
+        showOsd(c, true);
 
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
@@ -123,12 +133,25 @@ public class PlayerActivity extends Activity implements Player.Listener {
         playCurrent();
     }
 
-    private void showOsd(Channel c) {
-        String text = (index + 1) + "   " + c.name + (c.group.isEmpty() ? "" : "\n" + c.group);
-        osd.setText(text);
+    private void showOsd(Channel c, boolean autoHide) {
+        osdNumber.setText(String.valueOf(index + 1));
+        osdName.setText(c.name);
+        osdGroup.setText(c.group);
+        osdGroup.setVisibility(c.group.isEmpty() ? View.GONE : View.VISIBLE);
+        osdInitials.setText(Bubbles.initials(c.name));
+        osdInitials.setVisibility(View.VISIBLE);
+        osdLogo.setBackground(Bubbles.colorful(c.name));
+        LogoLoader.get().load(c.logo, osdLogo, ok -> {
+            if (ok) {
+                osdInitials.setVisibility(View.GONE);
+                osdLogo.setBackground(Bubbles.light());
+            }
+        });
+        osd.animate().cancel();
+        osd.setAlpha(1f);
         osd.setVisibility(View.VISIBLE);
         handler.removeCallbacks(hideOsd);
-        handler.postDelayed(hideOsd, 4000);
+        if (autoHide) handler.postDelayed(hideOsd, 4000);
     }
 
     @Override
@@ -139,10 +162,9 @@ public class PlayerActivity extends Activity implements Player.Listener {
     @Override
     public void onPlayerError(PlaybackException e) {
         loading.setVisibility(View.GONE);
-        error.setText("Chaîne indisponible\n▲ ▼ pour changer de chaîne");
+        error.setText("Chaîne indisponible pour le moment\n▲ ▼  pour changer de chaîne");
         error.setVisibility(View.VISIBLE);
-        osd.setVisibility(View.VISIBLE);
-        handler.removeCallbacks(hideOsd);
+        showOsd(channels.get(index), false);
     }
 
     @Override
@@ -159,7 +181,7 @@ public class PlayerActivity extends Activity implements Player.Listener {
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_INFO:
-                showOsd(channels.get(index));
+                showOsd(channels.get(index), true);
                 return true;
             default:
                 return super.onKeyDown(keyCode, event);

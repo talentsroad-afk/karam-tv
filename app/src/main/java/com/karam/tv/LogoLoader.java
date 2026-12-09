@@ -17,8 +17,12 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Petit chargeur de logos sans dépendance (cache mémoire + 4 threads). */
+/** Chargeur de logos sans dépendance (cache mémoire + 4 threads). */
 final class LogoLoader {
+
+    interface Listener {
+        void onLoaded(boolean ok);
+    }
 
     private static LogoLoader instance;
 
@@ -27,7 +31,7 @@ final class LogoLoader {
         return instance;
     }
 
-    private final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(12 * 1024 * 1024) {
+    private final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(16 * 1024 * 1024) {
         @Override
         protected int sizeOf(String key, Bitmap value) {
             return value.getByteCount();
@@ -37,20 +41,23 @@ final class LogoLoader {
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private final Handler main = new Handler(Looper.getMainLooper());
 
-    void load(String url, ImageView view) {
+    void load(String url, ImageView view, Listener listener) {
         view.setTag(url);
         if (url == null || url.isEmpty() || failed.contains(url)) {
             view.setImageDrawable(null);
+            listener.onLoaded(false);
             return;
         }
         Bitmap hit = cache.get(url);
         if (hit != null) {
             view.setImageBitmap(hit);
+            listener.onLoaded(true);
             return;
         }
         view.setImageDrawable(null);
+        listener.onLoaded(false);
         pool.execute(() -> {
-            if (!url.equals(view.getTag())) return; // la ligne a déjà été recyclée
+            if (!url.equals(view.getTag())) return;
             Bitmap bmp = fetch(url);
             if (bmp == null) {
                 failed.add(url);
@@ -58,7 +65,10 @@ final class LogoLoader {
             }
             cache.put(url, bmp);
             main.post(() -> {
-                if (url.equals(view.getTag())) view.setImageBitmap(bmp);
+                if (url.equals(view.getTag())) {
+                    view.setImageBitmap(bmp);
+                    listener.onLoaded(true);
+                }
             });
         });
     }

@@ -24,22 +24,10 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Télécharge, met en cache et parse les playlists iptv-org. Gère aussi les favoris. */
+/** Télécharge, met en cache, fusionne les playlists. Gère favoris et liste perso. */
 final class PlaylistRepo {
 
     static final String BASE = "https://iptv-org.github.io/iptv/";
-
-    static final String[] LABELS = {
-            "★ Favoris", "Maroc", "Arabe", "Français", "Infos", "Sport",
-            "Films", "Enfants", "Documentaires", "Musique", "Toutes les chaînes"
-    };
-    static final String[] PATHS = {
-            null, "countries/ma.m3u", "languages/ara.m3u", "languages/fra.m3u",
-            "categories/news.m3u", "categories/sports.m3u", "categories/movies.m3u",
-            "categories/kids.m3u", "categories/documentary.m3u", "categories/music.m3u",
-            "index.m3u"
-    };
-    static final int FAVORITES = 0;
 
     /** Liste en cours de lecture, partagée avec PlayerActivity. */
     static List<Channel> nowPlaying = Collections.emptyList();
@@ -73,33 +61,77 @@ final class PlaylistRepo {
         return prefs;
     }
 
-    void load(String path, Callback cb) {
+    String customUrl() {
+        return prefs.getString("customUrl", "");
+    }
+
+    void setCustomUrl(String url) {
+        prefs.edit().putString("customUrl", url).apply();
+        io.execute(() -> memory.remove(url));
+    }
+
+    void load(Category category, Callback cb) {
+        final List<String> urls = new ArrayList<>();
+        if (Category.CUSTOM.equals(category.id)) {
+            urls.add(customUrl());
+        } else {
+            for (String p : category.paths) urls.add(BASE + p);
+        }
+        final boolean sort = category.isMerged();
+
         io.execute(() -> {
-            List<Channel> cached = memory.get(path);
-            if (cached != null) {
-                main.post(() -> cb.onResult(cached, false));
-                return;
-            }
-            File file = new File(ctx.getFilesDir(), path.replace('/', '_'));
-            try {
-                download(BASE + path, file);
-                List<Channel> list = parseFile(file);
-                memory.put(path, list);
-                main.post(() -> cb.onResult(list, false));
-            } catch (Exception e) {
-                if (file.exists()) {
-                    try {
-                        List<Channel> list = parseFile(file);
-                        main.post(() -> cb.onResult(list, true));
-                        return;
-                    } catch (Exception ignored) {
-                        // on tombe sur l'erreur ci-dessous
+            LinkedHashMap<String, Channel> merged = new LinkedHashMap<>();
+            boolean anyCache = false;
+            int ok = 0;
+            String lastError = "Erreur réseau";
+            for (String url : urls) {
+                try {
+                    Result r = fetch(url);
+                    ok++;
+                    anyCache |= r.fromCache;
+                    for (Channel c : r.list) {
+                        if (!merged.containsKey(c.url)) merged.put(c.url, c);
                     }
+                } catch (Exception e) {
+                    lastError = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                 }
-                String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            }
+            List<Channel> list = new ArrayList<>(merged.values());
+            if (sort) Collections.sort(list, (a, b) -> a.name.compareToIgnoreCase(b.name));
+            if (ok == 0) {
+                final String msg = lastError;
                 main.post(() -> cb.onError(msg));
+            } else {
+                final boolean cached = anyCache;
+                main.post(() -> cb.onResult(list, cached));
             }
         });
+    }
+
+    private static final class Result {
+        final List<Channel> list;
+        final boolean fromCache;
+
+        Result(List<Channel> list, boolean fromCache) {
+            this.list = list;
+            this.fromCache = fromCache;
+        }
+    }
+
+    /** À appeler uniquement depuis le thread io. */
+    private Result fetch(String url) throws Exception {
+        List<Channel> mem = memory.get(url);
+        if (mem != null) return new Result(mem, false);
+        File file = new File(ctx.getFilesDir(), "pl_" + Integer.toHexString(url.hashCode()) + ".m3u");
+        try {
+            download(url, file);
+            List<Channel> list = parseFile(file);
+            memory.put(url, list);
+            return new Result(list, false);
+        } catch (Exception e) {
+            if (file.exists()) return new Result(parseFile(file), true);
+            throw e;
+        }
     }
 
     private static void download(String url, File dest) throws Exception {
@@ -138,7 +170,7 @@ final class PlaylistRepo {
         return favorites.containsKey(c.url);
     }
 
-    /** @return true si la chaîne a été ajoutée, false si elle a été retirée. */
+    /** @return true si ajoutée, false si retirée. */
     boolean toggleFavorite(Channel c) {
         boolean added;
         if (favorites.remove(c.url) != null) {
@@ -147,7 +179,9 @@ final class PlaylistRepo {
             favorites.put(c.url, c);
             added = true;
         }
-        saveFavorites();
+        StringBuilder sb = new StringBuilder();
+        for (Channel f : favorites.values()) sb.append(f.serialize()).append('\n');
+        prefs.edit().putString("favorites", sb.toString()).apply();
         return added;
     }
 
@@ -158,11 +192,5 @@ final class PlaylistRepo {
             Channel c = Channel.deserialize(line);
             if (c != null) favorites.put(c.url, c);
         }
-    }
-
-    private void saveFavorites() {
-        StringBuilder sb = new StringBuilder();
-        for (Channel c : favorites.values()) sb.append(c.serialize()).append('\n');
-        prefs.edit().putString("favorites", sb.toString()).apply();
     }
 }
