@@ -21,6 +21,7 @@ import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 import androidx.media3.ui.PlayerView;
 
 import java.util.HashMap;
@@ -78,7 +79,12 @@ public class PlayerActivity extends Activity implements Player.Listener {
     protected void onStart() {
         super.onStart();
         if (channels == null || channels.isEmpty()) return;
-        player = new ExoPlayer.Builder(this).build();
+        // Toujours la meilleure qualité disponible (pas d'adaptation vers le bas).
+        DefaultTrackSelector selector = new DefaultTrackSelector(this);
+        selector.setParameters(selector.buildUponParameters()
+                .setForceHighestSupportedBitrate(true)
+                .setMaxVideoSize(Integer.MAX_VALUE, Integer.MAX_VALUE));
+        player = new ExoPlayer.Builder(this).setTrackSelector(selector).build();
         player.addListener(this);
         playerView.setPlayer(player);
         playCurrent();

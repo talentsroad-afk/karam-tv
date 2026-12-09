@@ -75,7 +75,7 @@ final class PlaylistRepo {
         if (Category.CUSTOM.equals(category.id)) {
             urls.add(customUrl());
         } else {
-            for (String p : category.paths) urls.add(BASE + p);
+            for (String p : category.paths) urls.add(p.startsWith("http") ? p : BASE + p);
         }
         final boolean sort = category.isMerged();
 
@@ -96,7 +96,7 @@ final class PlaylistRepo {
                     lastError = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                 }
             }
-            List<Channel> list = new ArrayList<>(merged.values());
+            List<Channel> list = bestQuality(new ArrayList<>(merged.values()));
             if (sort) Collections.sort(list, (a, b) -> a.name.compareToIgnoreCase(b.name));
             if (ok == 0) {
                 final String msg = lastError;
@@ -106,6 +106,26 @@ final class PlaylistRepo {
                 main.post(() -> cb.onResult(list, cached));
             }
         });
+    }
+
+    private static final java.util.regex.Pattern RES = java.util.regex.Pattern.compile("(\\d{3,4})p");
+
+    /** Quand une chaîne existe en plusieurs qualités (480p, 720p, 1080p…), on garde la meilleure. */
+    static List<Channel> bestQuality(List<Channel> in) {
+        LinkedHashMap<String, Channel> best = new LinkedHashMap<>();
+        for (Channel c : in) {
+            String key = c.name.replaceAll("\\(.*?\\)|\\[.*?\\]", "")
+                    .toLowerCase().replaceAll("[^\\p{L}\\p{N}]", "");
+            if (key.isEmpty()) key = c.url;
+            Channel prev = best.get(key);
+            if (prev == null || quality(c) > quality(prev)) best.put(key, c);
+        }
+        return new ArrayList<>(best.values());
+    }
+
+    private static int quality(Channel c) {
+        java.util.regex.Matcher m = RES.matcher(c.name);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
     }
 
     private static final class Result {

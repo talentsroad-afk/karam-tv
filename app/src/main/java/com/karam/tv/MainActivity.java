@@ -39,6 +39,10 @@ public class MainActivity extends Activity {
     private List<Channel> loaded = new ArrayList<>();
     private int current = -1;
     private String statusSuffix = "";
+    private View chipScroll;
+    private TextView categoryTitle;
+    private boolean chipsVisible = true;
+    private long lastUpdateCheck = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,14 +60,36 @@ public class MainActivity extends Activity {
         TextView version = findViewById(R.id.version);
         version.setText("v" + BuildConfig.VERSION_NAME);
 
-        layoutManager = new GridLayoutManager(this, computeSpan());
+        chipScroll = findViewById(R.id.chip_scroll);
+        categoryTitle = findViewById(R.id.category_title);
+
+        // Nid d'abeille : span bulles + une demi-bulle de décalage sur les lignes impaires.
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        int span = computeSpan();
+        float usable = m.widthPixels - 96 * m.density;
+        float cell = usable / (span + 0.5f);
+        grid.setPadding(0, grid.getPaddingTop(), (int) (cell / 2), grid.getPaddingBottom());
+
+        layoutManager = new GridLayoutManager(this, span);
         grid.setLayoutManager(layoutManager);
         grid.setItemAnimator(null);
         adapter = new ChannelGridAdapter(this, new ChannelGridAdapter.Listener() {
             @Override public void onClick(int position) { play(position); }
             @Override public void onLongClick(int position) { toggleFavorite(position); }
         });
+        adapter.setHoneycomb(span, cell / 2);
         grid.setAdapter(adapter);
+
+        // Les catégories se cachent quand on descend dans la grille, reviennent en haut.
+        final int hideAfter = span * 2;
+        grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(RecyclerView rv, int dx, int dy) {
+                int first = layoutManager.findFirstVisibleItemPosition();
+                if (first == 0) setChipsVisible(true);
+                else if (first >= hideAfter) setChipsVisible(false);
+            }
+        });
 
         buildChips();
 
@@ -82,23 +108,34 @@ public class MainActivity extends Activity {
 
         int last = Category.indexOf(repo.prefs().getString("lastCategory", "nilesat"));
         openCategory(last < 0 ? 1 : last, true);
-
-        Updater.check(this, versionName -> {
-            updateBanner.setText("✨  Nouvelle version " + versionName + " disponible — OK pour mettre à jour");
-            updateBanner.setVisibility(View.VISIBLE);
-        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         adapter.notifyDataSetChanged(); // rafraîchit les ★
+        long now = System.currentTimeMillis();
+        if (now - lastUpdateCheck > 10 * 60 * 1000L) {
+            lastUpdateCheck = now;
+            Updater.check(this, versionName -> {
+                updateBanner.setText("✨  Nouvelle version " + versionName + " disponible — OK pour mettre à jour");
+                updateBanner.setVisibility(View.VISIBLE);
+                setChipsVisible(true);
+                updateBanner.requestFocus();
+            });
+        }
+    }
+
+    private void setChipsVisible(boolean visible) {
+        if (chipsVisible == visible) return;
+        chipsVisible = visible;
+        chipScroll.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     private int computeSpan() {
         DisplayMetrics m = getResources().getDisplayMetrics();
         float widthDp = m.widthPixels / m.density;
-        return Math.max(4, (int) ((widthDp - 96) / 150));
+        return Math.max(4, (int) ((widthDp - 96) / 160));
     }
 
     private void buildChips() {
@@ -131,6 +168,8 @@ public class MainActivity extends Activity {
         for (int i = 0; i < chipViews.size(); i++) chipViews.get(i).setSelected(i == idx);
         Category c = Category.ALL[idx];
         repo.prefs().edit().putString("lastCategory", c.id).apply();
+        categoryTitle.setText(c.label.replaceAll("^\\W+\\s*", ""));
+        setChipsVisible(true);
 
         loaded = new ArrayList<>();
         adapter.setItems(loaded);
@@ -257,7 +296,9 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (grid.hasFocus() && current >= 0) {
-            chipViews.get(current).requestFocus();
+            setChipsVisible(true);
+            grid.scrollToPosition(0);
+            chipViews.get(current).post(() -> chipViews.get(current).requestFocus());
         } else if (search.hasFocus() && current >= 0) {
             chipViews.get(current).requestFocus();
         } else if (search.getText().length() > 0) {
