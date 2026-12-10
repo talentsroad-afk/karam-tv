@@ -1031,7 +1031,7 @@
     if (MOBILE) document.body.classList.toggle('scrolled', $('content').scrollTop > 40);
   }, { passive: true });
   function tap(id, fn) { $(id).addEventListener('click', function (e) { e.stopPropagation(); fn(); wakeControls(); }); }
-  tap('pc-close', closePlayer);
+  tap('pc-close', function () { closePlayer(); });
   tap('pc-prev', function () { zap(-1); });
   tap('pc-next', function () { zap(1); });
   tap('pc-fav', function () { var c = pl.list[pl.i]; toggleFav(c); $('pc-fav').classList.toggle('on', isFav(c)); });
@@ -1086,6 +1086,29 @@
       document.body.classList.remove('searching');
     });
   }
+
+  // ---- Mise à jour automatique : si une nouvelle version est publiée, l'appli se recharge seule ----
+  function pageHash(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
+  var baseHash = null, pendingReload = false;
+  function checkUpdate() {
+    fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (t) {
+        if (!t) return;
+        var h = pageHash(t);
+        if (baseHash === null) { baseHash = h; return; }
+        if (h !== baseHash) {
+          var watching = $('player').classList.contains('open') || $('player').classList.contains('playing');
+          if (watching) { pendingReload = true; toast('✨ Nouvelle version prête — elle s\'installera à la fin de la lecture'); }
+          else { toast('✨ Mise à jour…'); setTimeout(function () { location.reload(); }, 800); }
+        }
+      }).catch(function () {});
+  }
+  checkUpdate();
+  setInterval(checkUpdate, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUpdate(); });
+  var _close = closePlayer;
+  closePlayer = function () { _close(); if (pendingReload) location.reload(); };
 
   applyMode();
   buildTabs();
