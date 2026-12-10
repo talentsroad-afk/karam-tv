@@ -138,6 +138,7 @@ public class MainActivity extends Activity {
         updateBanner.setOnClickListener(v -> Updater.install(this));
 
         playSplash(savedInstanceState == null);
+        animateHeaderLogo();
 
         int last = Category.indexOf(prefs.getString("lastCategory", "nilesat"));
         openCategory(last < 0 ? 2 : last, true);
@@ -192,6 +193,7 @@ public class MainActivity extends Activity {
         View glow = findViewById(R.id.splash_glow);
         View title = findViewById(R.id.splash_title);
         View sub = findViewById(R.id.splash_sub);
+        playIntroSound();
 
         logo.setScaleX(0.4f); logo.setScaleY(0.4f); logo.setAlpha(0f); logo.setRotation(-12f);
         logo.animate().scaleX(1f).scaleY(1f).alpha(1f).rotation(0f).setDuration(700)
@@ -219,6 +221,47 @@ public class MainActivity extends Activity {
 
         splash.animate().alpha(0f).scaleX(1.06f).scaleY(1.06f).setStartDelay(2000).setDuration(450)
                 .withEndAction(() -> splash.setVisibility(View.GONE)).start();
+    }
+
+    /** « ta-doum » + phrase d'oud, joué à l'ouverture (désactivable dans ⚙). */
+    private void playIntroSound() {
+        if (!prefs.getBoolean("introSound", true)) return;
+        try {
+            android.media.MediaPlayer mp = android.media.MediaPlayer.create(this, R.raw.intro);
+            if (mp == null) return;
+            mp.setOnCompletionListener(android.media.MediaPlayer::release);
+            mp.start();
+        } catch (Exception ignored) {
+            // pas de son, tant pis
+        }
+    }
+
+    /** Logo d'en-tête vivant : ondes « en direct » qui pulsent + petit battement régulier. */
+    private void animateHeaderLogo() {
+        View w1 = findViewById(R.id.header_wave1);
+        View w2 = findViewById(R.id.header_wave2);
+        View logo = findViewById(R.id.header_logo);
+        for (int i = 0; i < 2; i++) {
+            android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(i == 0 ? w1 : w2, View.ALPHA, 0.2f, 1f);
+            a.setDuration(1200);
+            a.setStartDelay(i * 350L);
+            a.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            a.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            a.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            a.start();
+        }
+        android.animation.ObjectAnimator beat = android.animation.ObjectAnimator.ofPropertyValuesHolder(logo,
+                android.animation.PropertyValuesHolder.ofKeyframe(View.SCALE_X,
+                        android.animation.Keyframe.ofFloat(0f, 1f), android.animation.Keyframe.ofFloat(0.8f, 1f),
+                        android.animation.Keyframe.ofFloat(0.87f, 1.12f), android.animation.Keyframe.ofFloat(0.94f, 0.97f),
+                        android.animation.Keyframe.ofFloat(1f, 1f)),
+                android.animation.PropertyValuesHolder.ofKeyframe(View.SCALE_Y,
+                        android.animation.Keyframe.ofFloat(0f, 1f), android.animation.Keyframe.ofFloat(0.8f, 1f),
+                        android.animation.Keyframe.ofFloat(0.87f, 1.12f), android.animation.Keyframe.ofFloat(0.94f, 0.97f),
+                        android.animation.Keyframe.ofFloat(1f, 1f)));
+        beat.setDuration(6000);
+        beat.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        beat.start();
     }
 
     // ---------- Affichage grille / liste ----------
@@ -526,6 +569,7 @@ public class MainActivity extends Activity {
         boolean hideDead = prefs.getBoolean("hideDead", true);
         boolean autoCheck = prefs.getBoolean("autoCheck", true);
         boolean resume = prefs.getBoolean("resumeLast", false);
+        boolean sound = prefs.getBoolean("introSound", true);
         int masked = health.hiddenCount() + health.deadCount();
         String[] items = {
                 "Affichage : " + (list ? "☰ Liste" : "▦ Grille"),
@@ -535,7 +579,8 @@ public class MainActivity extends Activity {
                 "Reprendre la dernière chaîne au démarrage : " + (resume ? "Oui" : "Non"),
                 "Réafficher les chaînes masquées / HS (" + masked + ")",
                 "Ma liste M3U…",
-                "Rechercher une mise à jour (v" + BuildConfig.VERSION_NAME + ")"
+                "Rechercher une mise à jour (v" + BuildConfig.VERSION_NAME + ")",
+                "Son d'ouverture : " + (sound ? "Oui" : "Non")
         };
         new AlertDialog.Builder(this, DIALOG_THEME)
                 .setTitle("⚙   Réglages")
@@ -566,6 +611,9 @@ public class MainActivity extends Activity {
                             break;
                         case 6:
                             showCustomDialog();
+                            break;
+                        case 8:
+                            prefs.edit().putBoolean("introSound", !sound).apply();
                             break;
                         default:
                             Updater.check(this, versionName -> Updater.install(this),

@@ -268,13 +268,20 @@
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.mobile #player.idle #ptop, body.mobile #player.idle #pctrl, body.mobile #player.idle #osd { opacity: 0; pointer-events: none; }
 
-  /* ---- Logo d'en-tête ---- */
-  .hlogo { width: 1.9rem; height: 1.9rem; margin-right: .6rem; border-radius: .45rem;
-           box-shadow: 0 .3rem .8rem rgba(0,0,0,.4); }
-  body.mobile .brand .hlogo { display: none; }
-  body.mobile .brand h1:before { content: ''; display: inline-block; width: 1.7rem; height: 1.7rem; margin-right: .5rem;
-           vertical-align: -.15rem; background: url(logo.svg) center/contain no-repeat; border-radius: .4rem; }
-  body.mobile.scrolled .brand h1:before { width: 1.1rem; height: 1.1rem; }
+  /* ---- Logo d'en-tête animé ---- */
+  .brow { display: flex; align-items: center; }
+  .hlogo { width: 1.9rem; height: 1.9rem; margin-right: .6rem; overflow: visible;
+           filter: drop-shadow(0 .25rem .5rem rgba(94,92,230,.45)); animation: hBreath 6s ease-in-out infinite; }
+  .hlogo .hw1, .hlogo .hw2 { animation: hWave 2.4s ease-in-out infinite; }
+  .hlogo .hw2 { animation-delay: .35s; }
+  .hlogo .hplay { transform-origin: 47px 49.5px; animation: hPlay 6s ease-in-out infinite; }
+  .hlogo .hsheen { animation: hSheen 6s ease-in-out infinite; }
+  @keyframes hWave { 0%, 100% { opacity: .2; } 45% { opacity: 1; } }
+  @keyframes hPlay { 0%, 80%, 100% { transform: scale(1); } 86% { transform: scale(1.18); } 92% { transform: scale(.96); } }
+  @keyframes hSheen { 0%, 70% { transform: translateX(0) rotate(20deg); } 95%, 100% { transform: translateX(190px) rotate(20deg); } }
+  @keyframes hBreath { 0%, 80%, 100% { transform: scale(1); } 86% { transform: scale(1.08); } }
+  body.mobile .hlogo { width: 2rem; height: 2rem; margin-right: .55rem; transition: width .25s, height .25s; }
+  body.mobile.scrolled .hlogo { width: 1.25rem; height: 1.25rem; }
 
   /* ---- Écran d'ouverture animé ---- */
   #splash { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 100; background: #05070B;
@@ -341,7 +348,37 @@
 
 <div id="app">
   <header>
-    <div class="brand"><img class="hlogo" src="logo.svg" alt=""><h1>Karam TV</h1><span class="sub" id="cat-title"></span></div>
+    <div class="brand"><div class="brow"><svg class="hlogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="hkbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E9BFF"/>
+      <stop offset=".55" stop-color="#5E5CE6"/>
+      <stop offset="1" stop-color="#BF5AF2"/>
+    </linearGradient>
+    <linearGradient id="hkgloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="hsheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="hclip"><rect width="100" height="100" rx="23"/></clipPath>
+  </defs>
+  <rect width="100" height="100" rx="23" fill="url(#hkbg)"/>
+  <rect width="100" height="100" rx="23" fill="url(#hkgloss)"/>
+  <!-- écran -->
+  <rect x="17" y="29" width="56" height="41" rx="10" fill="none" stroke="#fff" stroke-width="6"/>
+  <!-- lecture -->
+  <path class="hplay" d="M39.5 40.5 L39.5 58.5 L55 49.5 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <!-- pied -->
+  <rect x="33" y="76" width="24" height="5" rx="2.5" fill="#fff"/>
+  <!-- ondes « en direct » -->
+  <path class="hw1" d="M73 20 A9 9 0 0 1 82 29" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <path class="hw2" d="M73 10.5 A18.5 18.5 0 0 1 91.5 29" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".75"/>
+  <g clip-path="url(#hclip)"><rect class="hsheen" x="-60" y="-20" width="40" height="140" fill="url(#hsheen)" transform="rotate(20 50 50)"/></g>
+</svg><h1>Karam TV</h1></div><span class="sub" id="cat-title"></span></div>
     <input id="search" class="nav" type="text" placeholder="🔍   Rechercher" autocomplete="off">
     <button id="view-toggle" class="pill nav">☰  Liste</button>
     <span id="status"></span>
@@ -917,6 +954,23 @@
   function tick() { var d = new Date(); $('clock').textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   setInterval(tick, 10000); tick();
 
+  // ---- Son d'ouverture (« ta-doum » + oud). Les navigateurs peuvent bloquer le son
+  //      tant qu'on n'a pas touché l'écran : dans ce cas il part au premier appui. ----
+  function playIntroSound() {
+    if (load('introSound', true) === false) return;
+    var a = new Audio('intro.mp3');
+    a.volume = 0.9;
+    var p = a.play();
+    if (p && p.catch) p.catch(function () {
+      var started = Date.now();
+      function once() {
+        ['keydown', 'touchstart', 'click'].forEach(function (ev) { document.removeEventListener(ev, once, true); });
+        if (Date.now() - started < 2500) a.play().catch(function () {});
+      }
+      ['keydown', 'touchstart', 'click'].forEach(function (ev) { document.addEventListener(ev, once, true); });
+    });
+  }
+
   // ---- iPhone : barre d'onglets, grand titre, contrôles tactiles du lecteur ----
   var idleTimer;
   function wakeControls() {
@@ -958,7 +1012,10 @@
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) zap(dx < 0 ? 1 : -1);
   }, { passive: true });
 
-  try { if (sessionStorage.getItem('ktv.splash')) $('splash').style.display = 'none'; sessionStorage.setItem('ktv.splash', '1'); } catch (e) {}
+  var skipSplash = false;
+  try { skipSplash = !!sessionStorage.getItem('ktv.splash'); sessionStorage.setItem('ktv.splash', '1'); } catch (e) {}
+  if (skipSplash) $('splash').style.display = 'none';
+  else playIntroSound();
   setTimeout(function () { var sp = $('splash'); if (sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 2700);
 
   applyMode();
