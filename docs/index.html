@@ -147,14 +147,14 @@
   #oalt { position: absolute; left: .8rem; bottom: .8rem; display: none; padding: .3rem .7rem; border-radius: 1rem;
           background: rgba(16,19,24,.7); color: rgba(255,255,255,.85); font-size: .65rem; text-decoration: none; z-index: 2; }
   #player.official.embed #oframe, #player.official.embed #oalt { display: block; }
-  #player.official:not(.embed) #ocard { display: flex; }
+  #player.official:not(.embed):not(.trying) #ocard { display: flex; }
   /* Lecteur SNRT : il a ses propres contrôles → on ne garde qu'un petit ✕ discret en haut à gauche */
   body.mobile #player.official.embed #pctrl, body.mobile #player.official.embed #oalt,
   body.mobile #player.official.embed #ptitle, body.mobile #player.official.embed #pc-full { display: none !important; }
   body.mobile #player.official.embed #ptop { background: none; pointer-events: none; opacity: 1 !important; padding: .4rem; }
   body.mobile #player.official.embed #pc-close { pointer-events: auto; width: 1.9rem; height: 1.9rem; font-size: .8rem;
                                                   background: rgba(0,0,0,.55); }
-  #player.official #video { visibility: hidden; }
+  #player.official:not(.trying) #video { visibility: hidden; }
   .glass { background: rgba(16,19,24,.72); border: 1px solid rgba(255,255,255,.15); border-radius: 1.4rem;
            -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
   #osd { position: absolute; left: 2.4rem; bottom: 2.4rem; display: flex; align-items: center; padding: .7rem 1.6rem .7rem .9rem;
@@ -856,9 +856,9 @@
     startChannel(i);
   }
 
-  function stopVideo() {
+  function stopVideo(keepMode) {
     clearTimeout(attemptTimer);
-    $('player').classList.remove('official'); $('player').classList.remove('embed');
+    if (!keepMode) { $('player').classList.remove('official'); $('player').classList.remove('embed'); $('player').classList.remove('trying'); }
     if ($('oframe').getAttribute('src')) $('oframe').removeAttribute('src');
     if (hls) { hls.destroy(); hls = null; }
     video.removeAttribute('src');
@@ -902,12 +902,22 @@
       $('player').classList.add('official');
       $('oname').textContent = cleanName(c.name);
       $('olink').href = url; $('oalt').href = url;
+      if (c.embed && !c._embedOnly) {
+        // 1) Flux officiel SNRT lu directement par notre lecteur → démarre tout seul au toucher
+        var id = c.embed.split('/').pop(), base = 'https://cdn.live.easybroadcast.io/abr_corp/' + id + '/';
+        var tries = [], nat = !!video.canPlayType('application/vnd.apple.mpegurl'), hjs = !!(window.Hls && Hls.isSupported());
+        ['playlist.m3u8', 'playlist_dvr.m3u8'].forEach(function (f) {
+          if (nat) tries.push({ kind: 'native', url: base + f });
+          if (hjs) tries.push({ kind: 'hls', url: base + f });
+        });
+        $('player').classList.add('trying');
+        addRecent(c);
+        // 2) Sinon : lecteur officiel SNRT intégré
+        tryAttempt(c, tries, 0, function () { stopVideo(true); $('player').classList.remove('trying'); showEmbed(c); }, 7000);
+        return;
+      }
       if (c.embed) {
-        $('player').classList.add('embed');
-        $('oframe').onload = function () { $('spinner').style.display = 'none'; };
-        // Démarrage automatique : les navigateurs ne l'autorisent qu'en mode muet (surtout sur iPhone)
-        $('oframe').src = c.embed + '?autoplay=1&autoPlay=true&muted=1&mute=true';
-        setTimeout(function () { $('spinner').style.display = 'none'; }, 6000);
+        showEmbed(c);
       } else {
         $('spinner').style.display = 'none';
         if (!MOBILE) setTimeout(function () { $('olink').focus(); }, 50);
@@ -928,13 +938,13 @@
     tryAttempt(c, attempts, 0);
   }
 
-  function tryAttempt(c, attempts, n) {
+  function tryAttempt(c, attempts, n, onFail, wait) {
     if (pl.list[pl.i] !== c) return;
-    if (n >= attempts.length) { fail(c); return; }
-    stopVideo();
+    if (n >= attempts.length) { (onFail || fail)(c); return; }
+    stopVideo(true);
     var a = attempts[n], done = false;
-    function next() { if (done) return; done = true; tryAttempt(c, attempts, n + 1); }
-    attemptTimer = setTimeout(next, 12000);
+    function next() { if (done) return; done = true; tryAttempt(c, attempts, n + 1, onFail, wait); }
+    attemptTimer = setTimeout(next, wait || 12000);
     video.onplaying = function () {
       clearTimeout(attemptTimer); done = true;
       $('spinner').style.display = 'none';
@@ -956,6 +966,14 @@
       var p = video.play();
       if (p && p.catch) p.catch(function () {});
     }
+  }
+
+  function showEmbed(c) {
+    $('player').classList.add('official');
+    $('player').classList.add('embed');
+    $('oframe').onload = function () { $('spinner').style.display = 'none'; };
+    $('oframe').src = c.embed + '?autoplay=1&autoPlay=true&muted=1&mute=true';
+    setTimeout(function () { $('spinner').style.display = 'none'; }, 6000);
   }
 
   function fail(c) {
