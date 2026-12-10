@@ -126,6 +126,7 @@ final class PlaylistRepo {
     }
 
     private static int quality(Channel c) {
+        if (Official.is(c)) return 99999;   // le direct officiel SNRT passe avant les copies
         java.util.regex.Matcher m = RES.matcher(c.name);
         if (m.find()) return Integer.parseInt(m.group(1));
         if (c.name.matches("(?i).*\\b(fhd|uhd|4k)\\b.*")) return 1080;
