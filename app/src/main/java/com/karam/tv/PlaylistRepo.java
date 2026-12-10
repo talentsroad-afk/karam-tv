@@ -114,7 +114,7 @@ final class PlaylistRepo {
     static List<Channel> bestQuality(List<Channel> in) {
         LinkedHashMap<String, Channel> best = new LinkedHashMap<>();
         for (Channel c : in) {
-            String key = c.name.replaceAll("\\(.*?\\)|\\[.*?\\]", "")
+            String key = c.name.replaceAll("\\(.*?\\)|\\[.*?\\]", "").replaceAll("(?i)\\b(hd|fhd|uhd|4k|sd)\\b", "")
                     .toLowerCase().replaceAll("[^\\p{L}\\p{N}]", "");
             if (key.isEmpty()) key = c.url;
             Channel prev = best.get(key);
@@ -125,7 +125,9 @@ final class PlaylistRepo {
 
     private static int quality(Channel c) {
         java.util.regex.Matcher m = RES.matcher(c.name);
-        return m.find() ? Integer.parseInt(m.group(1)) : 0;
+        if (m.find()) return Integer.parseInt(m.group(1));
+        if (c.name.matches("(?i).*\\b(fhd|uhd|4k)\\b.*")) return 1080;
+        return c.name.matches("(?i).*\\bhd\\b.*") ? 720 : 0;
     }
 
     private static final class Result {
