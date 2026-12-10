@@ -2,7 +2,13 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Karam TV">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Karam TV</title>
 <meta name="theme-color" content="#05070B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230A84FF'/%3E%3Cstop offset='1' stop-color='%235E5CE6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='12' y='16' width='40' height='26' rx='5' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M28 23v12l10-6z' fill='white'/%3E%3Crect x='24' y='47' width='16' height='3' rx='1.5' fill='white'/%3E%3C/svg%3E">
@@ -52,7 +58,7 @@
     cursor: pointer; white-space: nowrap; transition: transform .15s, background .15s, color .15s;
   }
   .pill.selected { background: rgba(255,255,255,.2); color: #fff; }
-  .pill:focus, .pill:hover { background: #fff; color: #1C1C1E; transform: scale(1.06); }
+  .pill:focus, body:not(.mobile) .pill:hover { background: #fff; color: #1C1C1E; transform: scale(1.06); }
   #status { margin-left: .8rem; color: var(--dim); font-size: .7rem; white-space: nowrap; }
   #clock { margin-left: 1.1rem; font-size: 1.3rem; font-weight: 500; }
 
@@ -80,7 +86,7 @@
   .star { color: #FFB800; }
 
   #content { -webkit-flex: 1; flex: 1; position: relative; overflow-y: auto; overflow-x: hidden;
-             padding: .8rem .6rem 3rem; scrollbar-width: none; }
+             padding: 1.4rem 1.6rem 3rem; scrollbar-width: none; }
   #content::-webkit-scrollbar { display: none; }
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
           grid-gap: 2rem 1.8rem; gap: 2rem 1.8rem; }
@@ -99,9 +105,9 @@
   .tile .fav { position: absolute; top: .3rem; right: .5rem; color: #FFD60A; font-size: .9rem; }
   .tile .name { margin-top: .6rem; font-size: .72rem; font-weight: 600; color: rgba(255,255,255,.5);
                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform .22s, color .22s; }
-  .tile:focus .card, .tile:hover .card { transform: scale(1.12) translateY(-.3rem); box-shadow: 0 1.4rem 2.6rem rgba(0,0,0,.6); }
-  .tile:focus .glare, .tile:hover .glare { opacity: 1; }
-  .tile:focus .name, .tile:hover .name { color: #fff; transform: translateY(.5rem); }
+  .tile:focus .card, body:not(.mobile) .tile:hover .card { transform: scale(1.12) translateY(-.3rem); box-shadow: 0 1.4rem 2.6rem rgba(0,0,0,.6); }
+  .tile:focus .glare, body:not(.mobile) .tile:hover .glare { opacity: 1; }
+  .tile:focus .name, body:not(.mobile) .tile:hover .name { color: #fff; transform: translateY(.5rem); }
   .tile.dead { opacity: .4; }
   .light { background: linear-gradient(180deg, #FBFCFE, #E3E7EF); }
 
@@ -148,6 +154,118 @@
   #toast { position: fixed; left: 50%; bottom: 2rem; transform: translateX(-50%); z-index: 20; padding: .6rem 1.2rem;
            font-size: .8rem; opacity: 0; transition: opacity .3s; pointer-events: none; }
   #toast.show { opacity: 1; }
+
+  /* =====================================================================
+     iPhone / téléphone uniquement (classe .mobile posée par le script)
+     La TV garde l'affichage ci-dessus, rien ne change pour elle.
+     ===================================================================== */
+  .grp, .chev, #tabbar, #pctrl, #ptop { display: none; }
+  html.mobile { font-size: 16px; }
+  body.mobile { overflow: hidden; }
+  body.mobile #app {
+    padding: calc(env(safe-area-inset-top) + .4rem) 0 0;
+  }
+  body.mobile header { flex-wrap: wrap; padding: 0 1.1rem; }
+  body.mobile .brand { -webkit-flex: 1; flex: 1; flex-direction: column; align-items: flex-start; }
+  body.mobile .brand h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -.02em; transition: font-size .25s; }
+  body.mobile.scrolled .brand h1 { font-size: 1.15rem; }
+  body.mobile .brand .sub { margin: .1rem 0 0; font-size: .8rem; color: rgba(235,235,245,.6); }
+  body.mobile.scrolled .brand .sub { display: none; }
+  body.mobile #clock, body.mobile #status { display: none; }
+  body.mobile #view-toggle {
+    height: 2rem; padding: 0 .8rem; font-size: .8rem; background: rgba(118,118,128,.24); color: #0A84FF;
+    transform: none;
+  }
+  body.mobile #search {
+    order: 3; -webkit-flex: 0 0 100%; flex: 0 0 100%; margin: .7rem 0 0; height: 2.3rem; border-radius: .65rem;
+    background: rgba(118,118,128,.24); color: #fff; font-size: 1rem; padding: 0 .8rem;
+  }
+  body.mobile #search:focus { background: rgba(118,118,128,.32); color: #fff; }
+  body.mobile.scrolled #search { display: none; }
+
+  body.mobile #tabs { margin-top: .7rem; padding: .2rem 1.1rem .5rem; }
+  body.mobile #tabs .pill { height: 2rem; padding: 0 .9rem; font-size: .82rem; margin-right: .45rem;
+                            background: rgba(118,118,128,.24); color: rgba(255,255,255,.9); transform: none; }
+  body.mobile #tabs .pill.selected { background: #fff; color: #000; }
+  body.mobile #tabs .tab.special { display: none; }
+  body.mobile.special #tabs { display: none; }
+  body.mobile #tabs.collapsed { display: flex; }
+  body.mobile.special #tabs.collapsed { display: none; }
+
+  body.mobile #preview { display: none !important; }
+  body.mobile #content { padding: .5rem 1.1rem calc(env(safe-area-inset-bottom) + 6rem); -webkit-overflow-scrolling: touch; }
+  body.mobile #empty { top: 30%; padding: 0 2rem; font-size: 1rem; }
+
+  /* Grille iOS : 2 colonnes (3 en paysage), titre + sous-titre alignés à gauche */
+  body.mobile #grid { grid-template-columns: repeat(2, 1fr); grid-gap: 1.3rem .8rem; gap: 1.3rem .8rem; }
+  @media (orientation: landscape) { body.mobile #grid { grid-template-columns: repeat(3, 1fr); } }
+  body.mobile .tile { text-align: left; -webkit-tap-highlight-color: transparent; }
+  body.mobile .tile .card { border-radius: .6rem; box-shadow: 0 .3rem .8rem rgba(0,0,0,.35); transition: transform .15s; }
+  body.mobile .tile:active .card { transform: scale(.96); }
+  body.mobile .tile .ini { font-size: 1.4rem; }
+  body.mobile .tile .name { margin-top: .45rem; font-size: .85rem; color: #fff; font-weight: 600; transform: none !important; }
+  body.mobile .tile .grp { display: block; font-size: .72rem; color: rgba(235,235,245,.6); margin-top: .1rem;
+                           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.mobile .tile:focus .card { transform: none; box-shadow: 0 .3rem .8rem rgba(0,0,0,.35); }
+  body.mobile .tile:focus .glare { opacity: 0; }
+
+  /* Liste iOS « inset grouped » */
+  body.mobile.list #grid { display: block; background: #1C1C1E; border-radius: .75rem; overflow: hidden; }
+  body.mobile.list .tile { height: 3.6rem; padding: 0 .9rem 0 .7rem; border-radius: 0; background: transparent;
+                           position: relative; transform: none !important; box-shadow: none !important; }
+  body.mobile.list .tile:after { content: ''; position: absolute; left: 4.9rem; right: 0; bottom: 0; height: 1px;
+                                 background: rgba(84,84,88,.6); transform: scaleY(.5); }
+  body.mobile.list .tile:last-child:after { display: none; }
+  body.mobile.list .tile:active, body.mobile.list .tile:focus { background: rgba(255,255,255,.1); }
+  body.mobile.list .tile .num { display: none; }
+  body.mobile.list .tile .card { width: 3.4rem; height: 2.1rem; margin: 0 .8rem 0 0; border-radius: .4rem; }
+  body.mobile.list .tile .ini { font-size: .8rem; }
+  body.mobile.list .tile .name { font-size: 1rem; font-weight: 400; color: #fff; }
+  body.mobile.list .tile:focus .name { color: #fff; }
+  body.mobile.list .tile .grp { display: none; }
+  body.mobile.list .tile .chev { display: block; margin-left: .6rem; color: rgba(235,235,245,.3); font-size: 1.3rem; font-weight: 300; }
+  body.mobile .badge { font-size: .6rem; }
+
+  /* Barre d'onglets iOS en bas */
+  body.mobile #tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    padding: .35rem 0 calc(env(safe-area-inset-bottom) + .3rem);
+    background: rgba(18,18,20,.82); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+    border-top: .5px solid rgba(84,84,88,.6);
+  }
+  #tabbar button { -webkit-flex: 1; flex: 1; border: 0; background: none; color: rgba(235,235,245,.55);
+                   display: flex; flex-direction: column; align-items: center; font-size: .65rem; font-weight: 500;
+                   -webkit-tap-highlight-color: transparent; }
+  #tabbar button svg { width: 1.6rem; height: 1.6rem; margin-bottom: .15rem; }
+  #tabbar button.on { color: #0A84FF; }
+
+  /* Lecteur tactile */
+  body.mobile #osd { left: 1rem; right: 1rem; bottom: calc(env(safe-area-inset-bottom) + 5.2rem); padding: .55rem .9rem; border-radius: 1rem; }
+  body.mobile #osd .card { width: 4.2rem; height: 2.4rem; border-radius: .45rem; }
+  body.mobile #osd-num { font-size: 1.3rem; margin-left: .8rem; }
+  body.mobile #osd-name { font-size: 1rem; }
+  body.mobile #osd-text { min-width: 0; }
+  body.mobile #osd-name, body.mobile #osd-group { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.mobile #digits { display: none !important; }
+  body.mobile #perr { font-size: .95rem; width: 80%; }
+  body.mobile #ptop {
+    display: flex; align-items: center; position: absolute; top: 0; left: 0; right: 0;
+    padding: calc(env(safe-area-inset-top) + .6rem) 1rem 1.5rem;
+    background: linear-gradient(180deg, rgba(0,0,0,.7), rgba(0,0,0,0)); transition: opacity .3s;
+  }
+  body.mobile #pctrl {
+    display: flex; justify-content: center; align-items: center; position: absolute; left: 0; right: 0;
+    bottom: calc(env(safe-area-inset-bottom) + 1rem); transition: opacity .3s;
+  }
+  .rbtn { width: 3rem; height: 3rem; border-radius: 50%; border: 0; margin: 0 .7rem; color: #fff; font-size: 1.15rem;
+          background: rgba(60,60,67,.6); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+          display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+  .rbtn:active { transform: scale(.9); }
+  .rbtn.big { width: 3.6rem; height: 3.6rem; }
+  .rbtn.on { color: #FFD60A; }
+  #ptitle { -webkit-flex: 1; flex: 1; text-align: center; font-weight: 600; font-size: 1rem; margin: 0 .6rem;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.mobile #player.idle #ptop, body.mobile #player.idle #pctrl, body.mobile #player.idle #osd { opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -180,17 +298,38 @@
   <div id="spinner"></div>
   <div id="perr" class="glass"></div>
   <div id="digits" class="glass"></div>
+  <div id="ptop"><button class="rbtn" id="pc-close" aria-label="Fermer">✕</button><div id="ptitle"></div><button class="rbtn" id="pc-full" aria-label="Plein écran">⛶</button></div>
+  <div id="pctrl">
+    <button class="rbtn big" id="pc-prev" aria-label="Chaîne précédente">⏮</button>
+    <button class="rbtn" id="pc-fav" aria-label="Favori">★</button>
+    <button class="rbtn big" id="pc-next" aria-label="Chaîne suivante">⏭</button>
+  </div>
   <div id="osd" class="glass hidden">
     <div class="card"><div class="face" id="osd-face"></div></div>
     <div id="osd-num"></div>
     <div id="osd-text"><div id="osd-name"></div><div id="osd-group"></div></div>
   </div>
 </div>
+<nav id="tabbar">
+  <button data-tab="channels" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="13" rx="2.5"/><path d="M8 21h8"/><path d="M10.5 9v5l4-2.5z" fill="currentColor"/></svg>Chaînes</button>
+  <button data-tab="fav"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6.1L12 16.8l-5.4 3 1.2-6.1-4.5-4.2 6.1-.7z"/></svg>Favoris</button>
+  <button data-tab="recents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Récentes</button>
+</nav>
 <div id="toast" class="glass"></div>
 
 <script>
 (function () {
   'use strict';
+
+  // Téléphone ? (écran étroit + tactile) → affichage iPhone. La TV n'est pas concernée.
+  function detectMobile() {
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    var small = Math.min(window.innerWidth, window.innerHeight) <= 820;
+    var tvUA = /web0s|webos|smart-?tv|netcast|tizen|hbbtv|android tv|bravia|aft/i.test(navigator.userAgent);
+    return touch && small && !tvUA;
+  }
+  var MOBILE = detectMobile();
+  if (MOBILE) { document.documentElement.classList.add('mobile'); document.body.classList.add('mobile'); }
 
   var BASE = 'https://iptv-org.github.io/iptv/';
   var FREE_TV = 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8';
@@ -335,6 +474,7 @@
   }
 
   // ---------- état & rendu ----------
+  var lastNormalCat = 2;
   var state = { cat: 0, loaded: [], shown: [], rendered: 0, mode: load('viewMode', 'grid') };
   var CHUNK = 240;
 
@@ -347,7 +487,7 @@
     var tabs = $('tabs');
     CATS.forEach(function (c, i) {
       var b = document.createElement('button');
-      b.className = 'pill nav tab';
+      b.className = 'pill nav tab' + (c.id === 'fav' || c.id === 'recents' ? ' special' : '');
       b.textContent = c.label;
       b.onclick = function () { openCategory(i, true); };
       tabs.appendChild(b);
@@ -362,6 +502,16 @@
     var tabs = document.querySelectorAll('.tab');
     for (var t = 0; t < tabs.length; t++) tabs[t].classList.toggle('selected', t === i);
     $('cat-title').textContent = CATS[i].label.replace(/^[^\wÀ-ÿ]+\s*/, '');
+    var special = CATS[i].id === 'fav' || CATS[i].id === 'recents';
+    document.body.classList.toggle('special', special);
+    if (!special) lastNormalCat = i;
+    var tb = document.querySelectorAll('#tabbar button');
+    for (var b = 0; b < tb.length; b++) {
+      var want = tb[b].dataset.tab;
+      tb[b].classList.toggle('on', want === CATS[i].id || (want === 'channels' && !special));
+    }
+    $('content').scrollTop = 0;
+    document.body.classList.remove('scrolled');
     $('tabs').classList.remove('collapsed');
     $('grid').innerHTML = '';
     $('empty').textContent = '';
@@ -391,7 +541,7 @@
     setStatus();
     $('empty').textContent = (!state.shown.length && state.loaded.length)
       ? 'Aucune chaîne « ' + $('search').value + ' » ici — essaie 🌍 Toutes' : '';
-    if (focusGrid && state.shown.length) focusTile(0);
+    if (focusGrid && state.shown.length && !MOBILE) focusTile(0);
   }
 
   function renderMore() {
@@ -410,13 +560,32 @@
     var q = quality(c.name);
     el.innerHTML = '<div class="num">' + (i + 1) + '</div>'
       + '<div class="card"><div class="face"></div><div class="glare"></div>' + (isFav(c) ? '<div class="fav">★</div>' : '') + '</div>'
-      + '<div class="name">' + esc(cleanName(c.name)) + '</div>'
+      + '<div class="name">' + esc(cleanName(c.name)) + '<div class="grp">' + esc(c.group || '\u00a0') + '</div></div>'
       + (q ? '<div class="q badge">' + q + '</div>' : '')
-      + (isFav(c) ? '<div class="lstar">★</div>' : '');
+      + (isFav(c) ? '<div class="lstar">★</div>' : '')
+      + '<div class="chev">›</div>';
     fillFace(el.querySelector('.face'), c);
     el.addEventListener('focus', function () { onTileFocus(i); });
-    el.addEventListener('click', function () { play(i); });
-    el.addEventListener('contextmenu', function (e) { e.preventDefault(); toggleFav(c); refreshTile(i); });
+    el.addEventListener('click', function (e) { if (el._long) { el._long = false; e.preventDefault(); return; } play(i); });
+    if (MOBILE) {
+      var lp;
+      el.addEventListener('touchstart', function () {
+        el._long = false;
+        lp = setTimeout(function () {
+          el._long = true;
+          if (navigator.vibrate) navigator.vibrate(15);
+          toggleFav(c);
+          var star = el.querySelector('.fav');
+          if (isFav(c) && !star) el.querySelector('.card').insertAdjacentHTML('beforeend', '<div class="fav">★</div>');
+          else if (!isFav(c) && star) star.parentNode.removeChild(star);
+          if (CATS[state.cat].id === 'fav') openCategory(state.cat, false);
+        }, 550);
+      }, { passive: true });
+      el.addEventListener('touchmove', function () { clearTimeout(lp); }, { passive: true });
+      el.addEventListener('touchend', function () { clearTimeout(lp); }, { passive: true });
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    }
+    if (!MOBILE) el.addEventListener('contextmenu', function (e) { e.preventDefault(); toggleFav(c); refreshTile(i); });
     return el;
   }
 
@@ -440,6 +609,7 @@
     if (i > state.rendered - 30) renderMore();
     var g = pal(c.name);
     $('backdrop').style.background = 'linear-gradient(135deg,' + shade(g[0]) + ' 0%, #070A10 55%, #05070B 100%)';
+    if (MOBILE) return;
     $('tabs').classList.toggle('collapsed', i >= gridCols() * 2);
     if (state.mode === 'list') {
       fillFace($('pv-face'), c);
@@ -517,7 +687,8 @@
     clearTimeout(skipTimer);
     stopVideo();
     $('player').classList.remove('open');
-    focusTile(Math.min(pl.i, state.shown.length - 1));
+    if (!MOBILE) focusTile(Math.min(pl.i, state.shown.length - 1));
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
   }
 
   function showOsd(c, keep) {
@@ -526,6 +697,9 @@
     $('osd-name').textContent = cleanName(c.name);
     $('osd-group').textContent = c.group;
     $('osd').classList.remove('hidden');
+    $('ptitle').textContent = cleanName(c.name);
+    $('pc-fav').classList.toggle('on', isFav(c));
+    wakeControls();
     clearTimeout(osdTimer);
     if (!keep) osdTimer = setTimeout(function () { $('osd').classList.add('hidden'); }, 4000);
   }
@@ -667,7 +841,7 @@
   $('search').addEventListener('input', function () { filter(false); });
   $('view-toggle').onclick = function () {
     state.mode = state.mode === 'list' ? 'grid' : 'list'; save('viewMode', state.mode); applyMode();
-    var f = document.querySelector('.tile'); if (f && state.mode === 'list') onTileFocus(0);
+    var f = document.querySelector('.tile'); if (f && state.mode === 'list' && !MOBILE) onTileFocus(0);
   };
   $('content').addEventListener('scroll', function () {
     var c = $('content');
@@ -675,6 +849,47 @@
   });
   function tick() { var d = new Date(); $('clock').textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   setInterval(tick, 10000); tick();
+
+  // ---- iPhone : barre d'onglets, grand titre, contrôles tactiles du lecteur ----
+  var idleTimer;
+  function wakeControls() {
+    if (!MOBILE) return;
+    $('player').classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { $('player').classList.add('idle'); }, 4000);
+  }
+  var tbButtons = document.querySelectorAll('#tabbar button');
+  Array.prototype.forEach.call(tbButtons, function (btn) {
+    btn.addEventListener('click', function () {
+      var t = btn.dataset.tab, idx = lastNormalCat;
+      CATS.forEach(function (c, i) { if (c.id === t) idx = i; });
+      openCategory(idx, false);
+    });
+  });
+  $('content').addEventListener('scroll', function () {
+    if (MOBILE) document.body.classList.toggle('scrolled', $('content').scrollTop > 40);
+  }, { passive: true });
+  function tap(id, fn) { $(id).addEventListener('click', function (e) { e.stopPropagation(); fn(); wakeControls(); }); }
+  tap('pc-close', closePlayer);
+  tap('pc-prev', function () { zap(-1); });
+  tap('pc-next', function () { zap(1); });
+  tap('pc-fav', function () { var c = pl.list[pl.i]; toggleFav(c); $('pc-fav').classList.toggle('on', isFav(c)); });
+  tap('pc-full', function () {
+    if (video.webkitEnterFullscreen) { try { video.webkitEnterFullscreen(); return; } catch (e) {} }
+    var el = $('player');
+    if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+  });
+  $('player').addEventListener('click', function () {
+    if (!MOBILE) return;
+    if ($('player').classList.contains('idle')) wakeControls(); else $('player').classList.add('idle');
+  });
+  // Balayer à gauche / à droite sur la vidéo pour zapper
+  var sx = 0, sy = 0;
+  $('player').addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  $('player').addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) zap(dx < 0 ? 1 : -1);
+  }, { passive: true });
 
   applyMode();
   buildTabs();
