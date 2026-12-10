@@ -521,7 +521,6 @@ public class MainActivity extends Activity {
     private void play(int position) {
         Channel picked = adapter.getItem(position);
         if (Official.is(picked)) {
-            repo.addRecent(picked);
             Official.open(this, picked);
             return;
         }

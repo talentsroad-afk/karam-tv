@@ -134,6 +134,11 @@
   #player { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; z-index: 10; display: none; }
   #player.open { display: block; }
   #video { width: 100%; height: 100%; background: #000; }
+  #oframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #000; display: none; }
+  #olink { position: absolute; top: 1.2rem; right: 1.2rem; display: none; padding: .45rem .9rem; border-radius: 1rem;
+           background: rgba(16,19,24,.75); color: #fff; font-size: .7rem; text-decoration: none; }
+  #player.official #oframe, #player.official #olink { display: block; }
+  #player.official #video { visibility: hidden; }
   .glass { background: rgba(16,19,24,.72); border: 1px solid rgba(255,255,255,.15); border-radius: 1.4rem;
            -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
   #osd { position: absolute; left: 2.4rem; bottom: 2.4rem; display: flex; align-items: center; padding: .7rem 1.6rem .7rem .9rem;
@@ -422,6 +427,8 @@
 
 <div id="player">
   <video id="video" playsinline webkit-playsinline></video>
+  <iframe id="oframe" allow="autoplay; fullscreen; encrypted-media" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <a id="olink" target="_blank" rel="noopener">↗ Ouvrir sur SNRT Live</a>
   <div id="pempty"><img src="logo.svg" alt="">Touche une chaîne pour la regarder</div>
   <div id="spinner"></div>
   <div id="perr" class="glass"></div>
@@ -818,13 +825,6 @@
   }
 
   function play(i) {
-    var picked = state.shown[i];
-    if (isOfficial(picked)) {
-      addRecent(picked);
-      toast('Ouverture de SNRT Live (officiel)…');
-      window.open(picked.web || 'https://www.snrtlive.ma/fr/', '_blank');
-      return;
-    }
     pl.list = state.shown.slice();
     pl.fails = 0;
     if (MOBILE) { $('player').classList.add('playing'); document.body.classList.remove('searching'); $('search').blur(); }
@@ -834,6 +834,8 @@
 
   function stopVideo() {
     clearTimeout(attemptTimer);
+    $('player').classList.remove('official');
+    if ($('oframe').getAttribute('src')) $('oframe').removeAttribute('src');
     if (hls) { hls.destroy(); hls = null; }
     video.removeAttribute('src');
     try { video.load(); } catch (e) {}
@@ -870,6 +872,16 @@
     $('perr').style.display = 'none';
     $('spinner').style.display = 'block';
     showOsd(c);
+    if (isOfficial(c)) {
+      // Chaîne SNRT : lecteur officiel de snrtlive.ma intégré dans le lecteur Karam TV
+      var url = c.web || 'https://www.snrtlive.ma/fr/';
+      $('player').classList.add('official');
+      $('olink').href = url;
+      $('oframe').onload = function () { $('spinner').style.display = 'none'; };
+      $('oframe').src = url;
+      addRecent(c);
+      return;
+    }
     // Plusieurs tentatives : lecteur natif de la TV puis hls.js, en https puis en http.
     var sources = [c.url];
     if (location.protocol === 'https:' && c.url.indexOf('http:') === 0) sources.unshift(c.url.replace(/^http:/, 'https:'));
@@ -930,8 +942,7 @@
     var n = pl.list.length, next = pl.i;
     pl.dir = d >= 0 ? 1 : -1;
     pl.prev = pl.i;
-    for (var t = 0; t < n; t++) { next = ((next + d) % n + n) % n; if (!isOfficial(pl.list[next])) break; }
-    startChannel(next);
+    startChannel(((next + d) % n + n) % n);
   }
 
   var digitBuf = '', digitTimer;
