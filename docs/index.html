@@ -175,6 +175,23 @@
     background: rgba(118,118,128,.24); color: #fff; font-size: .95rem; padding: 0 .75rem;
   }
   body.mobile #search:focus { background: rgba(118,118,128,.34); color: #fff; }
+  #search { -webkit-appearance: none; appearance: none; }
+  body.mobile #search { font-size: 16px; }   /* >= 16px : évite le zoom automatique d'iOS */
+
+  /* L'appli suit la zone visible quand le clavier s'ouvre */
+  body.mobile #app { position: fixed; left: 0; right: 0; top: var(--vvtop, 0px); height: var(--vvh, 100vh); }
+
+  /* Mode recherche : lecteur, catégories et onglets s'effacent, les résultats prennent la place */
+  #search-cancel { display: none; }
+  body.mobile.searching #search-cancel {
+    display: block; border: 0; background: none; color: #0A84FF; font-size: 1rem; margin-left: .7rem; padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body.mobile.searching .brand { display: none; }
+  body.mobile.searching #search { margin-left: 0; }
+  body.mobile.searching #player { padding-top: 0 !important; height: 0 !important; overflow: hidden; }
+  body.mobile.searching #tabs, body.mobile.searching #tabbar { display: none !important; }
+  body.mobile.searching #content { padding-bottom: 1rem; }
 
   /* Lecteur intégré (16:9) */
   body.mobile #player {
@@ -384,7 +401,8 @@
   <path class="hw2" d="M73 10.5 A18.5 18.5 0 0 1 91.5 29" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".75"/>
   <g clip-path="url(#hclip)"><rect class="hsheen" x="-60" y="-20" width="40" height="140" fill="url(#hsheen)" transform="rotate(20 50 50)"/></g>
 </svg><h1>Karam TV</h1></div><span class="sub" id="cat-title"></span></div>
-    <input id="search" class="nav" type="text" placeholder="🔍   Rechercher" autocomplete="off">
+    <input id="search" class="nav" type="search" placeholder="🔍   Rechercher" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <button id="search-cancel">Annuler</button>
     <button id="view-toggle" class="pill nav">☰  Liste</button>
     <span id="status"></span>
     <span id="clock"></span>
@@ -795,7 +813,7 @@
   function play(i) {
     pl.list = state.shown.slice();
     pl.fails = 0;
-    if (MOBILE) $('player').classList.add('playing');
+    if (MOBILE) { $('player').classList.add('playing'); document.body.classList.remove('searching'); $('search').blur(); }
     else $('player').classList.add('open');
     startChannel(i);
   }
@@ -1040,7 +1058,34 @@
   else playIntroSound();
   setTimeout(function () { var sp = $('splash'); if (sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 2700);
 
-  if (MOBILE) $('app').insertBefore($('player'), $('tabs'));
+  if (MOBILE) {
+    $('app').insertBefore($('player'), $('tabs'));
+
+    // Garder l'appli dans la zone visible au-dessus du clavier
+    var vv = window.visualViewport;
+    var fit = function () {
+      if (!vv) return;
+      document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+      document.documentElement.style.setProperty('--vvtop', vv.offsetTop + 'px');
+    };
+    if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
+
+    var search = $('search');
+    search.addEventListener('focus', function () {
+      document.body.classList.add('searching');
+      setTimeout(function () { window.scrollTo(0, 0); fit(); }, 60);
+    });
+    search.addEventListener('blur', function () {
+      setTimeout(function () { if (!search.value) document.body.classList.remove('searching'); fit(); }, 150);
+    });
+    search.addEventListener('keydown', function (e) { if (e.keyCode === 13) search.blur(); });
+    $('search-cancel').addEventListener('click', function () {
+      search.value = '';
+      filter(false);
+      search.blur();
+      document.body.classList.remove('searching');
+    });
+  }
 
   applyMode();
   buildTabs();
