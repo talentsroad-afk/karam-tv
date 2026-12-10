@@ -631,10 +631,19 @@
       .then(function (lists) {
         var ok = lists.filter(Boolean);
         if (!ok.length) throw new Error('réseau');
-        var seen = {}, merged = (cat.id === 'ma' || cat.id === 'nilesat') ? SNRT.slice() : [];
+        var seen = {}, merged = [];
         ok.forEach(function (l) { l.forEach(function (c) { if (!seen[c.url]) { seen[c.url] = 1; merged.push(c); } }); });
+        // Chaînes SNRT (démarrage par un appui sur ▶) placées après les chaînes qui démarrent seules
+        if (cat.id === 'ma' || cat.id === 'nilesat') {
+          var names = {};
+          merged.forEach(function (c) { names[norm(c.name.replace(/\(.*?\)|\[.*?\]/g, ''))] = 1; });
+          merged = merged.concat(SNRT.filter(function (c) { return !names[norm(c.name)]; }));
+        }
         merged = bestQuality(merged);
-        if (urls.length > 1) merged.sort(function (a, b) { return a.name.localeCompare(b.name); });
+        if (urls.length > 1) merged.sort(function (a, b) {
+          var oa = isOfficial(a) ? 1 : 0, ob = isOfficial(b) ? 1 : 0;
+          return oa !== ob ? oa - ob : a.name.localeCompare(b.name);
+        });
         return merged;
       });
   }
