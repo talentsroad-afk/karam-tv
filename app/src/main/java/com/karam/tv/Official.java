@@ -14,33 +14,36 @@ final class Official {
 
     static final String PREFIX = "official:snrt:";
     private static final String SITE = "https://www.snrtlive.ma/fr/";
+    private static final String PLAYER = "https://snrt.player.easybroadcast.io/events/";
 
     static final class Item {
         final String name;
         final String slug;
+        final String player;   // identifiant du lecteur officiel SNRT (EasyBroadcast)
 
-        Item(String name, String slug) {
+        Item(String name, String slug, String player) {
             this.name = name;
             this.slug = slug;
+            this.player = player;
         }
 
+        /** Lecteur vidéo officiel seul (sans le reste du site) → lecture directe en plein écran. */
         String webUrl() {
-            return SITE + slug;
+            return player.isEmpty() ? SITE + slug : PLAYER + player;
         }
 
         Channel toChannel() {
-            return new Channel(name, PREFIX + slug, "", "SNRT · officiel", "", "");
+            return new Channel(name, PREFIX + slug, "", "SNRT · direct officiel", "", "");
         }
     }
 
     private static final Item[] SNRT = {
-            new Item("Al Aoula", "al-aoula"),
-            new Item("Arryadia", ""),
-            new Item("Athaqafia", "athaqafia"),
-            new Item("Al Maghribia", "almaghribia"),
-            new Item("Assadissa", "assadissa"),
-            new Item("Tamazight", "tamazight"),
-            new Item("Laâyoune TV", "laayoune"),
+            new Item("Al Aoula", "al-aoula", "73_aloula_w1dqfwm"),
+            new Item("Athaqafia", "athaqafia", "73_arrabia_hthcj4p"),
+            new Item("Al Maghribia", "almaghribia", "73_almaghribia_83tz85q"),
+            new Item("Assadissa", "assadissa", "73_assadissa_7b7u5n1"),
+            new Item("Tamazight", "tamazight", "73_tamazight_tccybxt"),
+            new Item("Laâyoune TV", "laayoune", "73_laayoune_pgagr52"),
     };
 
     private Official() {}
