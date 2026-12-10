@@ -32,7 +32,10 @@ public class WebPlayerActivity extends Activity {
             + "var v=document.querySelector('video');"
             + "if(v){if(!v.dataset.k){v.dataset.k=1;v.style.cssText=css+';object-fit:contain';"
             + "document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';}"
-            + "v.muted=false;if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}return 'video';}"
+            + "v.muted=false;if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});"
+            // clic automatique sur le bouton ▶ du lecteur SNRT s'il est encore en pause
+            + "var b=document.querySelector('[aria-label*=\"play\" i],[title*=\"play\" i],[class*=\"play\" i] button,button[class*=\"play\" i],.vjs-big-play-button,.plyr__control--overlaid,[class*=\"bigplay\" i]');"
+            + "if(b){b.click();}}return 'video';}"
             + "var f=document.querySelector('iframe[allowfullscreen],iframe[src*=\"player\"],iframe[src*=\"embed\"]');"
             + "if(f){if(!f.dataset.k){f.dataset.k=1;f.style.cssText=css;document.documentElement.style.overflow='hidden';}return 'iframe';}"
             + "return 'none';})()";

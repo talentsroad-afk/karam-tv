@@ -971,7 +971,15 @@
   function showEmbed(c) {
     $('player').classList.add('official');
     $('player').classList.add('embed');
-    $('oframe').onload = function () { $('spinner').style.display = 'none'; };
+    $('oframe').onload = function () {
+      $('spinner').style.display = 'none';
+      // Commandes « play » standard envoyées au lecteur SNRT (il les applique s'il les comprend)
+      var w = $('oframe').contentWindow, msgs = ['play', '{"method":"play"}', '{"event":"command","func":"playVideo","args":""}',
+        { method: 'play' }, { type: 'play' }, { action: 'play' }, { command: 'play' }];
+      [300, 1200, 2500, 4500].forEach(function (t) {
+        setTimeout(function () { msgs.forEach(function (m) { try { w.postMessage(m, '*'); } catch (e) {} }); }, t);
+      });
+    };
     $('oframe').src = c.embed + '?autoplay=1&autoPlay=true&muted=1&mute=true';
     setTimeout(function () { $('spinner').style.display = 'none'; }, 6000);
   }
