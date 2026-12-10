@@ -49,8 +49,17 @@ public class MainActivity extends Activity {
     private String checkStatus = "";
     private boolean chipsVisible = true;
     private long lastUpdateCheck = 0;
-    private int bubbleSpan = 6;
-    private float bubbleShift = 0f;
+    private int gridSpan = 4;
+    private int cardWidth = 0;
+    private View preview;
+    private android.widget.ImageView previewLogo;
+    private TextView previewInitials, previewName, previewNumber, previewQuality, previewFav, previewGroup;
+    private final android.graphics.drawable.GradientDrawable backdrop =
+            new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFF0A2A5E, 0xFF05070B, 0xFF05070B});
+    private int backdropColor = 0xFF0A2A5E;
+    private android.animation.ValueAnimator backdropAnim;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -73,18 +82,30 @@ public class MainActivity extends Activity {
         TextView version = findViewById(R.id.version);
         version.setText("v" + BuildConfig.VERSION_NAME);
 
-        // Géométrie du nid d'abeille : span bulles + une demi-bulle de décalage.
+        // Grille Apple TV : tuiles 16:9, 4 colonnes sur une TV 1080p.
         DisplayMetrics m = getResources().getDisplayMetrics();
-        bubbleSpan = Math.max(4, (int) ((m.widthPixels / m.density - 96) / 160));
-        float cell = (m.widthPixels - 96 * m.density) / (bubbleSpan + 0.5f);
-        bubbleShift = cell / 2;
+        float availDp = m.widthPixels / m.density - 96;
+        gridSpan = Math.max(3, (int) (availDp / 220));
+        cardWidth = (int) ((availDp / gridSpan - 34) * m.density);
 
-        layoutManager = new GridLayoutManager(this, bubbleSpan);
+        findViewById(R.id.backdrop).setBackground(backdrop);
+        preview = findViewById(R.id.preview);
+        previewLogo = findViewById(R.id.preview_logo);
+        previewInitials = findViewById(R.id.preview_initials);
+        previewName = findViewById(R.id.preview_name);
+        previewNumber = findViewById(R.id.preview_number);
+        previewQuality = findViewById(R.id.preview_quality);
+        previewFav = findViewById(R.id.preview_fav);
+        previewGroup = findViewById(R.id.preview_group);
+        previewLogo.setClipToOutline(true);
+
+        layoutManager = new GridLayoutManager(this, gridSpan);
         grid.setLayoutManager(layoutManager);
         grid.setItemAnimator(null);
         adapter = new ChannelGridAdapter(this, new ChannelGridAdapter.Listener() {
             @Override public void onClick(int position) { play(position); }
             @Override public void onLongClick(int position) { showChannelMenu(position); }
+            @Override public void onFocused(int position) { onChannelFocused(position); }
         });
         grid.setAdapter(adapter);
         applyViewMode();
@@ -159,29 +180,72 @@ public class MainActivity extends Activity {
     // ---------- Affichage bulles / liste ----------
 
     private int viewMode() {
-        return prefs.getInt("viewMode", ChannelGridAdapter.MODE_BUBBLES);
+        return prefs.getInt("viewMode", ChannelGridAdapter.MODE_GRID);
     }
 
     private void toggleViewMode() {
         int next = viewMode() == ChannelGridAdapter.MODE_LIST
-                ? ChannelGridAdapter.MODE_BUBBLES : ChannelGridAdapter.MODE_LIST;
+                ? ChannelGridAdapter.MODE_GRID : ChannelGridAdapter.MODE_LIST;
         prefs.edit().putInt("viewMode", next).apply();
         applyViewMode();
     }
 
     private void applyViewMode() {
         boolean list = viewMode() == ChannelGridAdapter.MODE_LIST;
-        if (list) {
-            layoutManager.setSpanCount(2);
-            grid.setPadding(0, grid.getPaddingTop(), 0, grid.getPaddingBottom());
-            adapter.setMode(ChannelGridAdapter.MODE_LIST, 2, 0f);
-            viewToggle.setText("⬡  Bulles");
-        } else {
-            layoutManager.setSpanCount(bubbleSpan);
-            grid.setPadding(0, grid.getPaddingTop(), (int) bubbleShift, grid.getPaddingBottom());
-            adapter.setMode(ChannelGridAdapter.MODE_BUBBLES, bubbleSpan, bubbleShift);
-            viewToggle.setText("☰  Liste");
+        layoutManager.setSpanCount(list ? 1 : gridSpan);
+        preview.setVisibility(list ? View.VISIBLE : View.GONE);
+        adapter.setMode(list ? ChannelGridAdapter.MODE_LIST : ChannelGridAdapter.MODE_GRID, cardWidth);
+        viewToggle.setText(list ? "▦  Grille" : "☰  Liste");
+        if (list && adapter.getItemCount() > 0) onChannelFocused(0);
+    }
+
+    // ---------- Fond teinté + aperçu (style Apple TV) ----------
+
+    private void onChannelFocused(int position) {
+        if (position < 0 || position >= adapter.getItemCount()) return;
+        Channel c = adapter.getItem(position);
+        tintBackdrop(colorFor(c));
+        if (preview.getVisibility() != View.VISIBLE) return;
+        float r = 20 * getResources().getDisplayMetrics().density;
+        previewName.setText(ChannelGridAdapter.cleanName(c));
+        previewNumber.setText("N° " + (position + 1));
+        String q = ChannelGridAdapter.quality(c);
+        previewQuality.setText(q);
+        previewQuality.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+        previewFav.setVisibility(repo.isFavorite(c) ? View.VISIBLE : View.GONE);
+        previewGroup.setText(c.group);
+        previewInitials.setText(Bubbles.initials(c.name));
+        previewInitials.setVisibility(View.VISIBLE);
+        previewLogo.setBackground(Bubbles.colorful(c.name, r));
+        LogoLoader.get().load(c.logo, previewLogo, ok -> {
+            if (ok) {
+                previewInitials.setVisibility(View.GONE);
+                previewLogo.setBackground(Bubbles.light(r));
+            }
+        });
+    }
+
+    private int colorFor(Channel c) {
+        android.graphics.Bitmap b = LogoLoader.get().cached(c.logo);
+        if (b != null) {
+            int px = android.graphics.Bitmap.createScaledBitmap(b, 1, 1, true).getPixel(0, 0);
+            float[] hsv = new float[3];
+            android.graphics.Color.colorToHSV(px | 0xFF000000, hsv);
+            if (android.graphics.Color.alpha(px) > 40 && hsv[1] > 0.18f) return Bubbles.backdrop(px);
         }
+        return Bubbles.backdrop(Bubbles.accent(c.name));
+    }
+
+    private void tintBackdrop(int target) {
+        if (backdropAnim != null) backdropAnim.cancel();
+        backdropAnim = android.animation.ValueAnimator.ofObject(
+                new android.animation.ArgbEvaluator(), backdropColor, target);
+        backdropAnim.setDuration(500);
+        backdropAnim.addUpdateListener(a -> {
+            backdropColor = (int) a.getAnimatedValue();
+            backdrop.setColors(new int[]{backdropColor, 0xFF070A10, 0xFF05070B});
+        });
+        backdropAnim.start();
     }
 
     private void setChipsVisible(boolean visible) {
@@ -420,7 +484,7 @@ public class MainActivity extends Activity {
         boolean resume = prefs.getBoolean("resumeLast", false);
         int masked = health.hiddenCount() + health.deadCount();
         String[] items = {
-                "Affichage : " + (list ? "☰ Liste" : "⬡ Bulles"),
+                "Affichage : " + (list ? "☰ Liste" : "▦ Grille"),
                 "Masquer les chaînes qui ne marchent pas : " + (hideDead ? "Oui" : "Non"),
                 "Vérifier les chaînes de cette catégorie maintenant",
                 "Vérification automatique à l'ouverture : " + (autoCheck ? "Oui" : "Non"),

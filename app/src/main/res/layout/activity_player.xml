@@ -67,18 +67,23 @@
         android:visibility="gone">
 
         <FrameLayout
-            android:layout_width="72dp"
-            android:layout_height="72dp">
+            android:layout_width="120dp"
+            android:layout_height="68dp">
 
             <ImageView
                 android:id="@+id/osd_logo"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:padding="12dp"
+                android:elevation="4dp"
+                android:paddingStart="16dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="10dp"
                 android:scaleType="fitCenter" />
 
             <TextView
                 android:id="@+id/osd_initials"
+                android:elevation="6dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
@@ -93,7 +98,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"
             android:fontFamily="sans-serif-light"
-            android:textColor="#0A84FF"
+            android:textColor="#FFFFFF"
             android:textSize="34sp" />
 
         <LinearLayout

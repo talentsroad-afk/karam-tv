@@ -193,11 +193,12 @@ public class PlayerActivity extends Activity implements Player.Listener {
         osdGroup.setVisibility(c.group.isEmpty() ? View.GONE : View.VISIBLE);
         osdInitials.setText(Bubbles.initials(c.name));
         osdInitials.setVisibility(View.VISIBLE);
-        osdLogo.setBackground(Bubbles.colorful(c.name));
+        float r = 12 * getResources().getDisplayMetrics().density;
+        osdLogo.setBackground(Bubbles.colorful(c.name, r));
         LogoLoader.get().load(c.logo, osdLogo, ok -> {
             if (ok) {
                 osdInitials.setVisibility(View.GONE);
-                osdLogo.setBackground(Bubbles.light());
+                osdLogo.setBackground(Bubbles.light(r));
             }
         });
         osd.animate().cancel();

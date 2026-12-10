@@ -41,6 +41,10 @@ final class LogoLoader {
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private final Handler main = new Handler(Looper.getMainLooper());
 
+    Bitmap cached(String url) {
+        return url == null || url.isEmpty() ? null : cache.get(url);
+    }
+
     void load(String url, ImageView view, Listener listener) {
         view.setTag(url);
         if (url == null || url.isEmpty() || failed.contains(url)) {

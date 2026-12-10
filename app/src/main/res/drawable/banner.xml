@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="320dp"
-    android:height="180dp"
-    android:viewportWidth="320"
-    android:viewportHeight="180">
-    <path android:fillColor="#0E1116" android:pathData="M0,0h320v180h-320z" />
-    <path
-        android:fillColor="#4F8CFF"
-        android:pathData="M110,40h100a12,12 0 0 1 12,12v64a12,12 0 0 1 -12,12h-100a12,12 0 0 1 -12,-12v-64a12,12 0 0 1 12,-12z" />
-    <path android:fillColor="#0E1116" android:pathData="M148,64v40l34,-20z" />
-    <path android:fillColor="#4F8CFF" android:pathData="M135,138h50v6h-50z" />
-</vector>
+<!-- Bannière Android TV (320×180) style Apple TV -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="320dp" android:height="180dp" />
+            <gradient android:angle="315" android:centerColor="#5E5CE6" android:endColor="#BF5AF2" android:startColor="#0A84FF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:endColor="#00FFFFFF" android:startColor="#2EFFFFFF" />
+        </shape>
+    </item>
+    <item
+        android:bottom="40dp"
+        android:drawable="@drawable/ic_glyph"
+        android:left="110dp"
+        android:right="110dp"
+        android:top="40dp" />
+</layer-list>
