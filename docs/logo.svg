@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="kbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E9BFF"/>
+      <stop offset=".55" stop-color="#5E5CE6"/>
+      <stop offset="1" stop-color="#BF5AF2"/>
+    </linearGradient>
+    <linearGradient id="kgloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="23" fill="url(#kbg)"/>
+  <rect width="100" height="100" rx="23" fill="url(#kgloss)"/>
+  <!-- écran -->
+  <rect x="17" y="29" width="56" height="41" rx="10" fill="none" stroke="#fff" stroke-width="6"/>
+  <!-- lecture -->
+  <path d="M39.5 40.5 L39.5 58.5 L55 49.5 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <!-- pied -->
+  <rect x="33" y="76" width="24" height="5" rx="2.5" fill="#fff"/>
+  <!-- ondes « en direct » -->
+  <path class="w1" d="M73 20 A9 9 0 0 1 82 29" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <path class="w2" d="M73 10.5 A18.5 18.5 0 0 1 91.5 29" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".75"/>
+</svg>

@@ -137,6 +137,8 @@ public class MainActivity extends Activity {
         findViewById(R.id.settings).setOnClickListener(v -> showSettings());
         updateBanner.setOnClickListener(v -> Updater.install(this));
 
+        playSplash(savedInstanceState == null);
+
         int last = Category.indexOf(prefs.getString("lastCategory", "nilesat"));
         openCategory(last < 0 ? 2 : last, true);
 
@@ -177,7 +179,49 @@ public class MainActivity extends Activity {
         health.cancel();
     }
 
-    // ---------- Affichage bulles / liste ----------
+    // ---------- Écran d'ouverture animé ----------
+
+    private void playSplash(boolean animate) {
+        View splash = findViewById(R.id.splash);
+        if (!animate) {
+            splash.setVisibility(View.GONE);
+            return;
+        }
+        float d = getResources().getDisplayMetrics().density;
+        View logo = findViewById(R.id.splash_logo);
+        View glow = findViewById(R.id.splash_glow);
+        View title = findViewById(R.id.splash_title);
+        View sub = findViewById(R.id.splash_sub);
+
+        logo.setScaleX(0.4f); logo.setScaleY(0.4f); logo.setAlpha(0f); logo.setRotation(-12f);
+        logo.animate().scaleX(1f).scaleY(1f).alpha(1f).rotation(0f).setDuration(700)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();
+
+        glow.setAlpha(0f); glow.setScaleX(0.5f); glow.setScaleY(0.5f);
+        glow.animate().alpha(1f).scaleX(1.1f).scaleY(1.1f).setStartDelay(150).setDuration(800)
+                .withEndAction(() -> {
+                    android.animation.ObjectAnimator pulse = android.animation.ObjectAnimator.ofPropertyValuesHolder(glow,
+                            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1.1f, 1.35f),
+                            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, 1.1f, 1.35f),
+                            android.animation.PropertyValuesHolder.ofFloat(View.ALPHA, 1f, 0.55f));
+                    pulse.setDuration(600);
+                    pulse.setRepeatCount(1);
+                    pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                    pulse.start();
+                }).start();
+
+        title.setAlpha(0f); title.setTranslationY(28 * d);
+        title.animate().alpha(1f).translationY(0f).setStartDelay(380).setDuration(550)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        sub.setAlpha(0f); sub.setTranslationY(18 * d);
+        sub.animate().alpha(1f).translationY(0f).setStartDelay(600).setDuration(500)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+
+        splash.animate().alpha(0f).scaleX(1.06f).scaleY(1.06f).setStartDelay(2000).setDuration(450)
+                .withEndAction(() -> splash.setVisibility(View.GONE)).start();
+    }
+
+    // ---------- Affichage grille / liste ----------
 
     private int viewMode() {
         return prefs.getInt("viewMode", ChannelGridAdapter.MODE_GRID);

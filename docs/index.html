@@ -11,7 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Karam TV</title>
 <meta name="theme-color" content="#05070B">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230A84FF'/%3E%3Cstop offset='1' stop-color='%235E5CE6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='12' y='16' width='40' height='26' rx='5' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M28 23v12l10-6z' fill='white'/%3E%3Crect x='24' y='47' width='16' height='3' rx='1.5' fill='white'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="icon" type="image/png" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <style>
   :root {
@@ -266,15 +267,81 @@
   #ptitle { -webkit-flex: 1; flex: 1; text-align: center; font-weight: 600; font-size: 1rem; margin: 0 .6rem;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.mobile #player.idle #ptop, body.mobile #player.idle #pctrl, body.mobile #player.idle #osd { opacity: 0; pointer-events: none; }
+
+  /* ---- Logo d'en-tête ---- */
+  .hlogo { width: 1.9rem; height: 1.9rem; margin-right: .6rem; border-radius: .45rem;
+           box-shadow: 0 .3rem .8rem rgba(0,0,0,.4); }
+  body.mobile .brand .hlogo { display: none; }
+  body.mobile .brand h1:before { content: ''; display: inline-block; width: 1.7rem; height: 1.7rem; margin-right: .5rem;
+           vertical-align: -.15rem; background: url(logo.svg) center/contain no-repeat; border-radius: .4rem; }
+  body.mobile.scrolled .brand h1:before { width: 1.1rem; height: 1.1rem; }
+
+  /* ---- Écran d'ouverture animé ---- */
+  #splash { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 100; background: #05070B;
+            display: flex; align-items: center; justify-content: center;
+            animation: sOut .5s ease 2s forwards; }
+  #splash .sbox { position: relative; text-align: center; }
+  #splash .slogo { width: 7rem; height: 7rem; filter: drop-shadow(0 1rem 2rem rgba(94,92,230,.45));
+                   animation: sPop .75s cubic-bezier(.2,1.6,.4,1) both; }
+  html.mobile #splash .slogo { width: 7.5rem; height: 7.5rem; }
+  #splash .w1, #splash .w2 { opacity: 0; animation: sWave 1.2s ease-in-out .55s infinite; }
+  #splash .w2 { animation-delay: .75s; }
+  #splash .play { transform-origin: 47px 49.5px; animation: sPlay .6s ease .45s both; }
+  #splash .stitle { margin-top: 1.4rem; font-size: 2.3rem; font-weight: 800; letter-spacing: -.03em;
+                    animation: sUp .6s cubic-bezier(.2,.8,.2,1) .35s both; }
+  #splash .stitle span { background: linear-gradient(90deg,#1E9BFF,#BF5AF2); -webkit-background-clip: text;
+                         background-clip: text; color: transparent; }
+  #splash .ssub { margin-top: .3rem; font-size: .85rem; color: rgba(255,255,255,.6);
+                  animation: sUp .6s cubic-bezier(.2,.8,.2,1) .55s both; }
+  #splash .sglow { position: absolute; width: 26rem; height: 26rem; border-radius: 50%; margin-top: -5rem;
+                   background: radial-gradient(circle, rgba(94,92,230,.55) 0%, rgba(94,92,230,.15) 40%, rgba(94,92,230,0) 70%);
+                   animation: sGlow 1.6s ease-in-out .1s both; }
+  @keyframes sPop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes sPlay { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  @keyframes sWave { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+  @keyframes sUp { 0% { transform: translateY(1.4rem); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes sGlow { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: .8; } }
+  @keyframes sOut { to { opacity: 0; transform: scale(1.06); visibility: hidden; } }
 </style>
 </head>
 <body>
+<div id="splash">
+  <div class="sglow"></div>
+  <div class="sbox">
+    <svg class="slogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="skbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E9BFF"/>
+      <stop offset=".55" stop-color="#5E5CE6"/>
+      <stop offset="1" stop-color="#BF5AF2"/>
+    </linearGradient>
+    <linearGradient id="skgloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="23" fill="url(#skbg)"/>
+  <rect width="100" height="100" rx="23" fill="url(#skgloss)"/>
+  <!-- écran -->
+  <rect x="17" y="29" width="56" height="41" rx="10" fill="none" stroke="#fff" stroke-width="6"/>
+  <!-- lecture -->
+  <path class="play" d="M39.5 40.5 L39.5 58.5 L55 49.5 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <!-- pied -->
+  <rect x="33" y="76" width="24" height="5" rx="2.5" fill="#fff"/>
+  <!-- ondes « en direct » -->
+  <path class="w1" d="M73 20 A9 9 0 0 1 82 29" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <path class="w2" d="M73 10.5 A18.5 18.5 0 0 1 91.5 29" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".75"/>
+</svg>
+    <div class="stitle">Karam <span>TV</span></div>
+    <div class="ssub">Toutes tes chaînes, en direct</div>
+  </div>
+</div>
 <div id="backdrop"></div>
 <div id="vignette"></div>
 
 <div id="app">
   <header>
-    <div class="brand"><h1>Karam TV</h1><span class="sub" id="cat-title"></span></div>
+    <div class="brand"><img class="hlogo" src="logo.svg" alt=""><h1>Karam TV</h1><span class="sub" id="cat-title"></span></div>
     <input id="search" class="nav" type="text" placeholder="🔍   Rechercher" autocomplete="off">
     <button id="view-toggle" class="pill nav">☰  Liste</button>
     <span id="status"></span>
@@ -890,6 +957,9 @@
     var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) zap(dx < 0 ? 1 : -1);
   }, { passive: true });
+
+  try { if (sessionStorage.getItem('ktv.splash')) $('splash').style.display = 'none'; sessionStorage.setItem('ktv.splash', '1'); } catch (e) {}
+  setTimeout(function () { var sp = $('splash'); if (sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 2700);
 
   applyMode();
   buildTabs();
