@@ -5,6 +5,7 @@ final class Category {
 
     static final String FAVORITES = "fav";
     static final String CUSTOM = "custom";
+    static final String RECENTS = "recents";
 
     final String id;
     final String label;
@@ -37,6 +38,7 @@ final class Category {
 
     static final Category[] ALL = {
             new Category(FAVORITES, "★  Favoris"),
+            new Category(RECENTS, "🕘  Récentes"),
             new Category("nilesat", "🛰  Nilesat · Arabe", nilesat()),
             new Category("ma", "Maroc", "countries/ma.m3u"),
             new Category("dz", "Algérie", "countries/dz.m3u"),

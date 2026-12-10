@@ -212,5 +212,32 @@ final class PlaylistRepo {
             Channel c = Channel.deserialize(line);
             if (c != null) favorites.put(c.url, c);
         }
+        for (String line : prefs.getString("recents", "").split("\n")) {
+            if (line.isEmpty()) continue;
+            Channel c = Channel.deserialize(line);
+            if (c != null) recents.put(c.url, c);
+        }
+    }
+
+    // ---- Récentes (30 dernières chaînes regardées, la plus récente en premier) ----
+
+    private final LinkedHashMap<String, Channel> recents = new LinkedHashMap<>();
+
+    List<Channel> recents() {
+        return new ArrayList<>(recents.values());
+    }
+
+    void addRecent(Channel c) {
+        LinkedHashMap<String, Channel> next = new LinkedHashMap<>();
+        next.put(c.url, c);
+        for (Channel r : recents.values()) {
+            if (next.size() >= 30) break;
+            if (!next.containsKey(r.url)) next.put(r.url, r);
+        }
+        recents.clear();
+        recents.putAll(next);
+        StringBuilder sb = new StringBuilder();
+        for (Channel r : recents.values()) sb.append(r.serialize()).append('\n');
+        prefs.edit().putString("recents", sb.toString()).apply();
     }
 }

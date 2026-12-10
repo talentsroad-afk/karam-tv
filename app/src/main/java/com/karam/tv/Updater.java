@@ -31,7 +31,8 @@ final class Updater {
 
     private Updater() {}
 
-    static void check(Activity activity, Callback cb) {
+    /** @param upToDate appelé si aucune mise à jour (peut être null). */
+    static void check(Activity activity, Callback cb, Runnable upToDate) {
         new Thread(() -> {
             try {
                 String json = new String(get(BASE + "version.json"), StandardCharsets.UTF_8);
@@ -40,6 +41,8 @@ final class Updater {
                 if (code.find() && Integer.parseInt(code.group(1)) > BuildConfig.VERSION_CODE) {
                     String v = name.find() ? name.group(1) : code.group(1);
                     activity.runOnUiThread(() -> cb.onUpdateAvailable(v));
+                } else if (upToDate != null) {
+                    activity.runOnUiThread(upToDate);
                 }
             } catch (Exception ignored) {
                 // pas de réseau ou pas de version.json : on ignore

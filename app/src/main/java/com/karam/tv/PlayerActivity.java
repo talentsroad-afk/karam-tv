@@ -43,6 +43,33 @@ public class PlayerActivity extends Activity implements Player.Listener {
     private ProgressBar loading;
     private List<Channel> channels;
     private int index;
+    private int previousIndex = -1;
+    private int direction = 1;
+    private int consecutiveFailures = 0;
+    private final StringBuilder digits = new StringBuilder();
+    private TextView digitView;
+    private Health health;
+    private PlaylistRepo repo;
+
+    private final Runnable autoSkip = () -> {
+        if (consecutiveFailures >= 8) {
+            error.setText("Plusieurs chaînes ne répondent pas.\nVérifie ta connexion Internet.");
+            return;
+        }
+        zapRaw(direction);
+    };
+
+    private final Runnable commitDigits = () -> {
+        if (digits.length() == 0) return;
+        int n = Integer.parseInt(digits.toString());
+        digits.setLength(0);
+        digitView.setVisibility(View.GONE);
+        if (n >= 1 && n <= channels.size()) {
+            goTo(n - 1);
+        } else {
+            android.widget.Toast.makeText(this, "Pas de chaîne n°" + n, android.widget.Toast.LENGTH_SHORT).show();
+        }
+    };
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable hideOsd = () -> osd.animate().alpha(0f).setDuration(300)
@@ -64,6 +91,9 @@ public class PlayerActivity extends Activity implements Player.Listener {
         error = findViewById(R.id.error);
         loading = findViewById(R.id.loading);
         osdLogo.setClipToOutline(true);
+        digitView = findViewById(R.id.digits);
+        health = Health.get(this);
+        repo = PlaylistRepo.get(this);
 
         channels = PlaylistRepo.nowPlaying;
         if (channels == null || channels.isEmpty()) {
@@ -109,6 +139,7 @@ public class PlayerActivity extends Activity implements Player.Listener {
     private void playCurrent() {
         if (player == null) return;
         Channel c = channels.get(index);
+        handler.removeCallbacks(autoSkip);
         error.setVisibility(View.GONE);
         loading.setVisibility(View.VISIBLE);
         showOsd(c, true);
@@ -133,9 +164,25 @@ public class PlayerActivity extends Activity implements Player.Listener {
         player.setPlayWhenReady(true);
     }
 
+    /** Zapping demandé par l'utilisateur. */
     private void zap(int delta) {
+        consecutiveFailures = 0;
+        zapRaw(delta);
+    }
+
+    private void zapRaw(int delta) {
         int n = channels.size();
+        direction = delta >= 0 ? 1 : -1;
+        previousIndex = index;
         index = ((index + delta) % n + n) % n;
+        playCurrent();
+    }
+
+    private void goTo(int target) {
+        if (target == index) return;
+        consecutiveFailures = 0;
+        previousIndex = index;
+        index = target;
         playCurrent();
     }
 
@@ -163,19 +210,44 @@ public class PlayerActivity extends Activity implements Player.Listener {
     @Override
     public void onPlaybackStateChanged(int state) {
         loading.setVisibility(state == Player.STATE_BUFFERING ? View.VISIBLE : View.GONE);
+        if (state == Player.STATE_READY) {
+            consecutiveFailures = 0;
+            Channel c = channels.get(index);
+            health.markAlive(c.url);
+            repo.addRecent(c);
+        }
     }
 
     @Override
     public void onPlayerError(PlaybackException e) {
         loading.setVisibility(View.GONE);
-        error.setText("Chaîne indisponible pour le moment\n▲ ▼  pour changer de chaîne");
+        Channel c = channels.get(index);
+        health.markDead(c.url, true);
+        consecutiveFailures++;
+        error.setText("« " + c.name + " » ne répond pas\nPassage à la chaîne suivante…");
         error.setVisibility(View.VISIBLE);
-        showOsd(channels.get(index), false);
+        showOsd(c, false);
+        if (channels.size() > 1) handler.postDelayed(autoSkip, 2500);
     }
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
+            if (digits.length() < 4) digits.append((char) ('0' + keyCode - KeyEvent.KEYCODE_0));
+            digitView.setText(digits);
+            digitView.setVisibility(View.VISIBLE);
+            handler.removeCallbacks(commitDigits);
+            handler.postDelayed(commitDigits, 1500);
+            return true;
+        }
         switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_LAST_CHANNEL:
+                if (previousIndex >= 0 && previousIndex < channels.size()) goTo(previousIndex);
+                return true;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                showOsd(channels.get(index), true);
+                return true;
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_CHANNEL_DOWN:
                 zap(-1);

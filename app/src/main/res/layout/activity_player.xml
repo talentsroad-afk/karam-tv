@@ -34,6 +34,22 @@
         android:textSize="20sp"
         android:visibility="gone" />
 
+    <TextView
+        android:id="@+id/digits"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="48dp"
+        android:background="@drawable/osd_bg"
+        android:fontFamily="sans-serif-light"
+        android:paddingStart="28dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="28dp"
+        android:paddingBottom="10dp"
+        android:textColor="#FFFFFF"
+        android:textSize="48sp"
+        android:visibility="gone" />
+
     <!-- Carte "verre" en bas à gauche -->
     <LinearLayout
         android:id="@+id/osd"
