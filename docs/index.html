@@ -134,10 +134,16 @@
   #player { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; z-index: 10; display: none; }
   #player.open { display: block; }
   #video { width: 100%; height: 100%; background: #000; }
-  #oframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #000; display: none; }
-  #olink { position: absolute; top: 1.2rem; right: 1.2rem; display: none; padding: .45rem .9rem; border-radius: 1rem;
-           background: rgba(16,19,24,.75); color: #fff; font-size: .7rem; text-decoration: none; }
-  #player.official #oframe, #player.official #olink { display: block; }
+  #ocard { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; flex-direction: column;
+           align-items: center; justify-content: center; text-align: center; padding: 1rem;
+           background: radial-gradient(circle at 50% 40%, rgba(193,39,45,.35), #05070B 70%); }
+  #oname { font-size: 1.6rem; font-weight: 700; }
+  .otxt { margin: .5rem 0 1.1rem; color: rgba(255,255,255,.7); font-size: .8rem; max-width: 22rem; }
+  #olink { display: inline-block; padding: .7rem 1.4rem; border-radius: 2rem; background: #fff; color: #1C1C1E;
+           font-weight: 700; font-size: .9rem; text-decoration: none; outline: 0; }
+  #olink:focus { transform: scale(1.08); box-shadow: 0 0 0 .2rem rgba(255,255,255,.35); }
+  body.mobile #oname { font-size: 1.25rem; }
+  #player.official #ocard { display: flex; }
   #player.official #video { visibility: hidden; }
   .glass { background: rgba(16,19,24,.72); border: 1px solid rgba(255,255,255,.15); border-radius: 1.4rem;
            -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
@@ -427,8 +433,11 @@
 
 <div id="player">
   <video id="video" playsinline webkit-playsinline></video>
-  <iframe id="oframe" allow="autoplay; fullscreen; encrypted-media" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
-  <a id="olink" target="_blank" rel="noopener">↗ Ouvrir sur SNRT Live</a>
+  <div id="ocard">
+    <div id="oname"></div>
+    <div class="otxt">La SNRT diffuse cette chaîne uniquement sur son lecteur officiel.</div>
+    <a id="olink" target="_blank" rel="noopener">▶&nbsp; Regarder sur SNRT Live</a>
+  </div>
   <div id="pempty"><img src="logo.svg" alt="">Touche une chaîne pour la regarder</div>
   <div id="spinner"></div>
   <div id="perr" class="glass"></div>
@@ -835,7 +844,6 @@
   function stopVideo() {
     clearTimeout(attemptTimer);
     $('player').classList.remove('official');
-    if ($('oframe').getAttribute('src')) $('oframe').removeAttribute('src');
     if (hls) { hls.destroy(); hls = null; }
     video.removeAttribute('src');
     try { video.load(); } catch (e) {}
@@ -873,12 +881,13 @@
     $('spinner').style.display = 'block';
     showOsd(c);
     if (isOfficial(c)) {
-      // Chaîne SNRT : lecteur officiel de snrtlive.ma intégré dans le lecteur Karam TV
+      // Chaîne SNRT : le site officiel refuse d'être intégré → bouton vers SNRT Live
       var url = c.web || 'https://www.snrtlive.ma/fr/';
       $('player').classList.add('official');
+      $('spinner').style.display = 'none';
+      $('oname').textContent = cleanName(c.name);
       $('olink').href = url;
-      $('oframe').onload = function () { $('spinner').style.display = 'none'; };
-      $('oframe').src = url;
+      if (!MOBILE) setTimeout(function () { $('olink').focus(); }, 50);
       addRecent(c);
       return;
     }
@@ -968,6 +977,7 @@
       else if (k === KEY.UP || k === KEY.CH_DOWN) zap(-1);
       else if (k === KEY.DOWN || k === KEY.CH_UP) zap(1);
       else if (k === KEY.LEFT) { if (pl.prev >= 0) { var p = pl.prev; pl.prev = pl.i; pl.fails = 0; startChannel(p); } }
+      else if (k === KEY.ENTER && $('player').classList.contains('official')) { window.open($('olink').href, '_blank'); }
       else if (k === KEY.RIGHT || k === KEY.ENTER) showOsd(pl.list[pl.i]);
       else if (k === KEY.BACK || k === KEY.ESC || k === KEY.BKSP) closePlayer();
       else return;
