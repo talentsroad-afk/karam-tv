@@ -174,7 +174,12 @@ public class PlayerActivity extends Activity implements Player.Listener {
         int n = channels.size();
         direction = delta >= 0 ? 1 : -1;
         previousIndex = index;
-        index = ((index + delta) % n + n) % n;
+        int next = index;
+        for (int tries = 0; tries < n; tries++) {   // on saute les raccourcis SNRT (pas de flux direct)
+            next = ((next + delta) % n + n) % n;
+            if (!Official.is(channels.get(next))) break;
+        }
+        index = next;
         playCurrent();
     }
 

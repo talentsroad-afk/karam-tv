@@ -133,7 +133,7 @@ final class Health {
         long now = System.currentTimeMillis();
         List<Channel> todo = new ArrayList<>();
         for (Channel c : channels) {
-            if (isHidden(c.url) || isDead(c.url)) continue;
+            if (!c.url.startsWith("http") || isHidden(c.url) || isDead(c.url)) continue;
             Long ok = alive.get(c.url);
             if (ok != null && now - ok < ALIVE_TTL) continue;
             todo.add(c);

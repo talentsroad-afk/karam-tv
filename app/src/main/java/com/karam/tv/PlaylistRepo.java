@@ -78,9 +78,11 @@ final class PlaylistRepo {
             for (String p : category.paths) urls.add(p.startsWith("http") ? p : BASE + p);
         }
         final boolean sort = category.isMerged();
+        final boolean withSnrt = "ma".equals(category.id) || "nilesat".equals(category.id);
 
         io.execute(() -> {
             LinkedHashMap<String, Channel> merged = new LinkedHashMap<>();
+            if (withSnrt) for (Channel c : Official.snrt()) merged.put(c.url, c);
             boolean anyCache = false;
             int ok = 0;
             String lastError = "Erreur réseau";

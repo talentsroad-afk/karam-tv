@@ -519,6 +519,12 @@ public class MainActivity extends Activity {
     // ---------- Actions sur une chaîne ----------
 
     private void play(int position) {
+        Channel picked = adapter.getItem(position);
+        if (Official.is(picked)) {
+            repo.addRecent(picked);
+            Official.open(this, picked);
+            return;
+        }
         PlaylistRepo.nowPlaying = new ArrayList<>(adapter.getItems());
         Intent i = new Intent(this, PlayerActivity.class);
         i.putExtra(PlayerActivity.EXTRA_INDEX, position);

@@ -585,6 +585,13 @@
     return order.map(function (k) { return map[k]; });
   }
 
+  // Chaînes officielles SNRT : pas de flux libre public → on ouvre SNRT Live (site officiel)
+  var SNRT = [['Al Aoula','al-aoula'],['Arryadia',''],['Athaqafia','athaqafia'],['Al Maghribia','almaghribia'],
+              ['Assadissa','assadissa'],['Tamazight','tamazight'],['Laâyoune TV','laayoune']].map(function (s) {
+    return { name: s[0], url: 'official:snrt:' + s[1], web: 'https://www.snrtlive.ma/fr/' + s[1], logo: '', group: 'SNRT · officiel (SNRT Live)' };
+  });
+  function isOfficial(c) { return c && c.url.indexOf('official:') === 0; }
+
   function loadCategory(cat) {
     if (cat.id === 'fav') return Promise.resolve(favs.slice());
     if (cat.id === 'recents') return Promise.resolve(recents.slice());
@@ -593,7 +600,7 @@
       .then(function (lists) {
         var ok = lists.filter(Boolean);
         if (!ok.length) throw new Error('réseau');
-        var seen = {}, merged = [];
+        var seen = {}, merged = (cat.id === 'ma' || cat.id === 'nilesat') ? SNRT.slice() : [];
         ok.forEach(function (l) { l.forEach(function (c) { if (!seen[c.url]) { seen[c.url] = 1; merged.push(c); } }); });
         merged = bestQuality(merged);
         if (urls.length > 1) merged.sort(function (a, b) { return a.name.localeCompare(b.name); });
@@ -811,6 +818,13 @@
   }
 
   function play(i) {
+    var picked = state.shown[i];
+    if (isOfficial(picked)) {
+      addRecent(picked);
+      toast('Ouverture de SNRT Live (officiel)…');
+      window.open(picked.web || 'https://www.snrtlive.ma/fr/', '_blank');
+      return;
+    }
     pl.list = state.shown.slice();
     pl.fails = 0;
     if (MOBILE) { $('player').classList.add('playing'); document.body.classList.remove('searching'); $('search').blur(); }
@@ -913,10 +927,11 @@
 
   function zap(d, auto) {
     if (!auto) pl.fails = 0;
-    var n = pl.list.length;
+    var n = pl.list.length, next = pl.i;
     pl.dir = d >= 0 ? 1 : -1;
     pl.prev = pl.i;
-    startChannel(((pl.i + d) % n + n) % n);
+    for (var t = 0; t < n; t++) { next = ((next + d) % n + n) % n; if (!isOfficial(pl.list[next])) break; }
+    startChannel(next);
   }
 
   var digitBuf = '', digitTimer;
