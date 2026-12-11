@@ -35,7 +35,7 @@ public class WebPlayerActivity extends Activity {
             + "v.muted=false;if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});"
             // clic automatique sur le bouton ▶ du lecteur SNRT s'il est encore en pause
             + "var b=document.querySelector('[aria-label*=\"play\" i],[title*=\"play\" i],[class*=\"play\" i] button,button[class*=\"play\" i],.vjs-big-play-button,.plyr__control--overlaid,[class*=\"bigplay\" i]');"
-            + "if(b){b.click();}}return 'video';}"
+            + "if(b){b.click();}}return v.paused?'paused':'playing';}"
             + "var f=document.querySelector('iframe[allowfullscreen],iframe[src*=\"player\"],iframe[src*=\"embed\"]');"
             + "if(f){if(!f.dataset.k){f.dataset.k=1;f.style.cssText=css;document.documentElement.style.overflow='hidden';}return 'iframe';}"
             + "return 'none';})()";
@@ -44,6 +44,7 @@ public class WebPlayerActivity extends Activity {
     private FrameLayout fullscreen;
     private ProgressBar loading;
     private TextView osd;
+    private TextView error;
     private int index;
     private int focusTries;
     private View customView;
@@ -55,7 +56,22 @@ public class WebPlayerActivity extends Activity {
         public void run() {
             if (web == null) return;
             web.evaluateJavascript(FOCUS_JS, result -> {
-                if (result != null && result.contains("video")) loading.setVisibility(View.GONE);
+                boolean playing = result != null && result.contains("playing");
+                if (playing) {
+                    loading.setVisibility(View.GONE);
+                    error.setVisibility(View.GONE);
+                    return;
+                }
+                // Pas encore lancé : vrai appui au centre de l'écran (accepté par le lecteur, contrairement à un script)
+                boolean paused = result != null && result.contains("paused");
+                // Vidéo visible et en pause → on appuie plusieurs fois si besoin.
+                // Vidéo dans un sous-cadre (état inconnu) → un seul appui pour ne pas remettre en pause.
+                if (paused ? (focusTries == 3 || focusTries == 6 || focusTries == 10 || focusTries == 15) : focusTries == 4) tapCenter();
+                if (focusTries == 22) {
+                    loading.setVisibility(View.GONE);
+                    error.setText("La SNRT ne répond pas pour le moment\nOK pour réessayer · ▲▼ autre chaîne");
+                    error.setVisibility(View.VISIBLE);
+                }
             });
             if (++focusTries < 25) handler.postDelayed(this, 1200);
         }
@@ -91,6 +107,16 @@ public class WebPlayerActivity extends Activity {
         op.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.START;
         op.setMargins((int) (48 * d), 0, 0, (int) (48 * d));
         root.addView(osd, op);
+        error = new TextView(this);
+        error.setTextColor(0xFFFFFFFF);
+        error.setTextSize(20);
+        error.setGravity(android.view.Gravity.CENTER);
+        error.setBackgroundResource(R.drawable.osd_bg);
+        error.setPadding((int) (24 * d), (int) (18 * d), (int) (24 * d), (int) (18 * d));
+        error.setVisibility(View.GONE);
+        FrameLayout.LayoutParams ep = new FrameLayout.LayoutParams(-2, -2);
+        ep.gravity = android.view.Gravity.CENTER;
+        root.addView(error, ep);
         setContentView(root);
 
         WebSettings s = web.getSettings();
@@ -100,17 +126,16 @@ public class WebPlayerActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                + "(KHTML, like Gecko) Chrome/124.0 Safari/537.36");
         web.setBackgroundColor(0xFF000000);
-        web.setFocusable(false);
+        web.setFocusable(true);
+        web.setFocusableInTouchMode(true);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 // On reste sur le site officiel (pas de pubs ni de redirections externes)
-                String host = req.getUrl().getHost();
-                return host == null || !host.contains("snrt");
+                String scheme = req.getUrl().getScheme();
+                return scheme == null || !(scheme.equals("http") || scheme.equals("https"));
             }
 
             @Override
@@ -143,12 +168,29 @@ public class WebPlayerActivity extends Activity {
         exitCustomView();
         Official.Item item = Official.item(index);
         loading.setVisibility(View.VISIBLE);
+        error.setVisibility(View.GONE);
         osd.setText((index + 1) + "   " + item.name + "\n▲ ▼ changer de chaîne SNRT");
         osd.setVisibility(View.VISIBLE);
         handler.removeCallbacks(hideOsd);
         handler.postDelayed(hideOsd, 5000);
         web.loadUrl(item.webUrl());
         PlaylistRepo.get(this).addRecent(item.toChannel());
+    }
+
+    /** Vrai appui tactile au centre du lecteur (comme un doigt), pour lancer la lecture. */
+    private void tapCenter() {
+        if (web == null) return;
+        View target = customView != null ? customView : web;
+        float x = target.getWidth() / 2f, y = target.getHeight() / 2f;
+        long t = android.os.SystemClock.uptimeMillis();
+        android.view.MotionEvent down = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+        android.view.MotionEvent up = android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, x, y, 0);
+        down.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        up.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        target.dispatchTouchEvent(down);
+        target.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
     }
 
     private void exitCustomView() {
@@ -181,10 +223,17 @@ public class WebPlayerActivity extends Activity {
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
+                if (error.getVisibility() == View.VISIBLE) {
+                    loadChannel();
+                    return true;
+                }
+                tapCenter();
                 osd.setVisibility(View.VISIBLE);
                 handler.removeCallbacks(hideOsd);
                 handler.postDelayed(hideOsd, 4000);
-                handler.post(focusLoop);
+                focusTries = Math.min(focusTries, 20);
+                handler.removeCallbacks(focusLoop);
+                handler.postDelayed(focusLoop, 800);
                 return true;
             case KeyEvent.KEYCODE_BACK:
                 finish();

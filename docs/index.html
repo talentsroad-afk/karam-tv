@@ -527,7 +527,7 @@
   var favs = load('favs', []);
   var recents = load('recents', []);
   var dead = load('dead', {});
-  var DEAD_TTL = 3 * 24 * 3600 * 1000;
+  var DEAD_TTL = 12 * 3600 * 1000;   // une chaîne en échec est retestée après 12 h
 
   function isFav(c) { return favs.some(function (f) { return f.url === c.url; }); }
   function toggleFav(c) {
@@ -705,18 +705,43 @@
     });
   }
 
+  // Recherche globale : quand on tape, on cherche dans TOUTES les chaînes, pas seulement la catégorie
+  var globalList = null, globalLoading = false;
+  function ensureGlobal() {
+    if (globalList || globalLoading) return;
+    globalLoading = true;
+    var all = null;
+    CATS.forEach(function (c) { if (c.id === 'all') all = c; });
+    loadCategory(all).then(function (list) {
+      var names = {};
+      list.forEach(function (c) { names[norm(c.name.replace(/\(.*?\)|\[.*?\]/g, ''))] = 1; });
+      globalList = list.concat(SNRT.filter(function (c) { return !names[norm(c.name)]; }));
+      globalLoading = false;
+      if ($('search').value) filter(false);
+    }).catch(function () { globalLoading = false; });
+  }
+
   function filter(focusGrid) {
     var q = norm($('search').value);
-    state.shown = state.loaded.filter(function (c) {
-      if (isDead(c.url)) return false;
+    var source = state.loaded;
+    if (q) {
+      if (globalList) source = globalList;
+      else ensureGlobal();
+    }
+    var matches = source.filter(function (c) {
       return !q || norm(c.name).indexOf(q) >= 0 || norm(c.group).indexOf(q) >= 0;
     });
+    // Les chaînes en échec récent restent visibles (grisées) en fin de liste au lieu de disparaître
+    var ok = [], ko = [];
+    matches.forEach(function (c) { (isDead(c.url) ? ko : ok).push(c); });
+    state.shown = ok.concat(ko);
     $('grid').innerHTML = '';
     state.rendered = 0;
     renderMore();
     setStatus();
+    if (q && !globalList) $('status').textContent = 'Recherche dans toutes les chaînes…';
     $('empty').textContent = (!state.shown.length && state.loaded.length)
-      ? 'Aucune chaîne « ' + $('search').value + ' » ici — essaie 🌍 Toutes' : '';
+      ? (q && !globalList ? 'Recherche dans toutes les chaînes…' : 'Aucune chaîne « ' + $('search').value + ' »') : '';
     if (focusGrid && state.shown.length && !MOBILE) focusTile(0);
   }
 
@@ -730,7 +755,7 @@
 
   function makeTile(c, i) {
     var el = document.createElement('div');
-    el.className = 'tile nav';
+    el.className = 'tile nav' + (isDead(c.url) ? ' dead' : '');
     el.tabIndex = 0;
     el.dataset.i = i;
     if (MOBILE && nowUrl === c.url) el.classList.add('playing');
